@@ -45,6 +45,7 @@ var is_consumed := false
 
 var _level_parent: Node
 var _still_time := 0.0
+var _last_position := Vector3.ZERO
 var _grip: Variant = null
 var _grip_cached := false
 
@@ -56,15 +57,22 @@ func _ready() -> void:
 	continuous_cd = true
 	_ensure_placeholder()
 	home_transform = global_transform
+	_last_position = global_position
 	_level_parent = get_parent()
 	if worn_by_npc != &"":
 		_wear_initial.call_deferred()
 
 
 func _physics_process(delta: float) -> void:
+	# Measure how far the item actually moved rather than trusting linear_velocity: a light,
+	# flat item resting on a trimesh (the terrain) can sit perfectly still while the physics
+	# engine keeps reporting a constant non-zero velocity for it, so it would never settle.
+	var pos := global_position
+	var moved_speed := pos.distance_to(_last_position) / delta if delta > 0.0 else 0.0
+	_last_position = pos
 	if is_held() or is_worn() or is_consumed or freeze:
 		_still_time = 0.0
-	elif linear_velocity.length() < SETTLE_SPEED or sleeping:
+	elif moved_speed < SETTLE_SPEED or sleeping:
 		_still_time += delta
 	else:
 		_still_time = 0.0
