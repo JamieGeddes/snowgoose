@@ -6,7 +6,7 @@
 script = ExtResource("1_taskdef")
 id = &"hill_07_lost_property"
 level_id = &"hill"
-text = "Fill the lost property box"
+text = "Fill the lost property box: a hat, a trowel, a flask"
 fact = &"item_in_zone"
 match = {}
 count = 1

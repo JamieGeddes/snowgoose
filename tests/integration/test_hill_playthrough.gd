@@ -253,17 +253,19 @@ func _lose_hat() -> bool:
 
 func _toboggan_run() -> bool:
 	var toboggan: Item = level.items[&"toboggan"]
-	if toboggan.global_position.distance_to(toboggan.home_position()) > 2.0:
-		# The keeper is still fetching it back from the last attempt.
-		await d.go_to(_m(&"Shed") + Vector3(6.0, 0, 5.0), {run = true, timeout = 60.0})
-		if not await d.wait_until(func() -> bool: return toboggan.is_at_home() and not toboggan.is_held(), 120.0):
-			return false
-	if not await _shut_keeper_in():
+	if toboggan.is_held():
+		return false  # the keeper is carrying it back
+	# Parked by the shed it needs the keeper out of the way; left on the hill by an earlier
+	# attempt, it is there for the taking.
+	if toboggan.is_at_home() and not await _shut_keeper_in():
 		return false
+	await d.go_to(toboggan.global_position + Vector3(1.3, 0, 0.4), {run = true, timeout = 60.0})
 	if not await d.grab(toboggan, _holding(&"toboggan"), {run = true}):
 		return false
 	await d.go_to(_m(&"TobogganStart") + Vector3(0, 0, -0.9), {run = true, tolerance = 0.5, timeout = 120.0})
 	if not _holding(&"toboggan").call():
+		print("playthrough: lost the toboggan at %v, goose at %v" % [toboggan.global_position, d.goose.global_position])
+		_report(&"hire_keeper")
 		return false
 	await d.drop()
 	await d.go_to(_m(&"TobogganStart") + Vector3(3.0, 0, -1.0), {timeout = 10.0})
