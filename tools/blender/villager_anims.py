@@ -385,8 +385,8 @@ def startled_keys(ctx):
 	wary = stand(bend=-4, nod=-4, knee_r=10, knee_l=10, arm_fwd_r=34, arm_fwd_l=34, elbow_r=78,
 				 elbow_l=78, arm_out_r=12, arm_out_l=12, wrist_r=-20, wrist_l=-20, tilt=-6)
 	end = stand(arm_fwd_r=10, arm_fwd_l=10, elbow_r=30, elbow_l=30)
-	return [(0, n0, "io"), (4, antic, "io"), (9, jump, "o"), (14, land, "i"), (21, wary, "back"),
-			(36, end, "io")], 36
+	return [(0, n0, "io"), (3, antic, "io"), (8, jump, "o"), (12, land, "i"), (18, wary, "back"),
+			(30, end, "io")], 30
 
 
 def fallen_pose(ctx):
@@ -447,8 +447,8 @@ def get_up_keys(ctx):
 				 arm_fwd_l=30, elbow_l=60, arm_out_l=-6, fore_twist_l=40)
 	dust2 = add(dust, P(elbow_r=-24, elbow_l=-24, wrist_r=20, wrist_l=20))
 	n0 = stand()
-	return [(0, start, "io"), (10, tuck, "io"), (20, crouch, "io"), (30, rise, "io"), (36, tall, "o"),
-			(41, dust, "io"), (45, dust2, "io"), (49, dust, "io"), (60, n0, "io")], 60
+	return [(0, start, "io"), (7, tuck, "io"), (14, crouch, "io"), (21, rise, "io"), (25, tall, "o"),
+			(28, dust, "io"), (31, dust2, "io"), (33, dust, "io"), (38, n0, "io")], 38
 
 
 SHADE_TWIST = 90
