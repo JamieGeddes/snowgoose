@@ -3,3 +3,4 @@
 *.blend1
 build/
 export_presets.cfg
+__pycache__/
