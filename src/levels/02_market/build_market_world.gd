@@ -547,7 +547,7 @@ func _build_nature() -> void:
 	nature.add_to_group("market_nav_source")
 	var count := 0
 	# Pines beyond the walls, thinning into the far hills.
-	var bands := [[2.5, 0.8, 3.2], [5.5, 0.9, 3.6], [9.0, 0.85, 4.2], [14.0, 0.7, 5.0], [21.0, 0.6, 6.0], [30.0, 0.5, 7.5]]
+	var bands := [[2.5, 0.7, 3.2], [5.5, 0.75, 3.6], [9.0, 0.85, 4.2], [14.0, 0.7, 5.0], [21.0, 0.6, 6.0], [30.0, 0.5, 7.5]]
 	for band in bands:
 		var off: float = band[0]
 		var density: float = band[1]
@@ -573,8 +573,9 @@ func _build_nature() -> void:
 			# Keep the view up the sledging hill open beyond the north-east gate.
 			if p.y < -HALF_Z and absf(p.x - HILL_GATE.x) < 4.0 + (-p.y - HALF_Z) * 0.4:
 				continue
-			var far := off > 12.0
-			var kind := "pine_far" if far else ("pine_large" if off > 4.0 and rng.randf() < 0.5 else
+			# Only the nearest band casts shadows into the market and keeps its outline.
+			var far := off > 5.0
+			var kind := "pine_far" if off > 8.0 else ("pine_large" if off > 4.0 and rng.randf() < 0.5 else
 				("pine_medium" if rng.randf() < 0.65 else "pine_small"))
 			var sc := rng.randf_range(0.85, 1.2)
 			var tr := _inst(nature, ENV + kind + ".glb", "Pine%03d" % count, Vector3(p.x, height(p.x, p.y) - 0.1, p.y),

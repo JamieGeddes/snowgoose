@@ -21,11 +21,16 @@ uniform float sparkle_cells = 7.0;
 uniform float sparkle_strength = 3.5;
 
 varying vec3 world_pos;
+// Large-scale noise is evaluated per vertex (the ground grid is 0.5 m): cheaper at 4K.
+varying float dust;
+varying float tone;
 varying float glint;
 varying vec3 glint_n;
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	dust = fbm2(world_pos.xz * 0.55) - 0.5;
+	tone = fbm2(world_pos.xz * 0.11) - 0.5;
 }
 
 // Signed distance to a rounded box of half size `b` and corner radius `r` (cell units).
@@ -39,7 +44,6 @@ void fragment() {
 	float path = clamp(1.0 - COLOR.g, 0.0, 1.0);
 	float cob = clamp(1.0 - COLOR.b, 0.0, 1.0);
 	// Snow eats into the cobbles along a ragged edge.
-	float dust = fbm2(wp * 0.55) - 0.5;
 	float cover = smoothstep(0.42, 0.62, cob + dust * 0.55);
 
 	vec2 p = wp / stone_size;
@@ -60,7 +64,6 @@ void fragment() {
 	vec3 mean = mix(joint_color, (stone_a + stone_b) * 0.5, 0.72);
 	cobble = mix(cobble, mean, smoothstep(0.25, 0.7, fw));
 
-	float tone = fbm2(wp * 0.11) - 0.5;
 	vec3 snow = mix(snow_color, path_color, path);
 	snow *= 1.0 - path * (vnoise2(wp * 3.0) - 0.5) * 0.05;
 	vec3 col = mix(snow, cobble, cover);
