@@ -883,6 +883,9 @@ func _open_gate(instant: bool) -> void:
 		return
 	_gate_open = true
 	_refresh_gate_lock()
+	# The open leaf rests against the pillar; its collider would only snag the goose.
+	for cs in _gate_leaf.find_children("*", "CollisionShape3D", true, false):
+		(cs as CollisionShape3D).set_deferred(&"disabled", true)
 	var open_yaw := deg_to_rad(105.0)
 	if instant:
 		_gate_leaf.rotation.y = open_yaw
