@@ -8,6 +8,7 @@ extends Node
 ##   item_picked_up   {item, by}            by = "goose" or an npc id
 ##   item_dropped     {item, by}
 ##   item_in_zone     {item, zone}          emitted when a dropped/loose item settles in a zone
+##   item_left_zone   {item, zone}          a counted item was picked up or left the zone
 ##   goose_in_zone    {zone}
 ##   npc_in_zone      {npc, zone}
 ##   npc_state        {npc, state}          e.g. state = "fallen", "chasing", "startled"

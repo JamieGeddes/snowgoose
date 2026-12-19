@@ -17,7 +17,10 @@ This is an original game: do not copy levels, tasks, characters or art from Unti
 - Never run `godot --headless --quit` with no scene: it hangs. Always pass a scene and `--quit-after N`.
 - Import after adding assets: `godot --headless --path . --import`.
 - Screenshot check: `godot --path . res://<scene>.tscn --resolution 1920x1080 -- --shot=/abs/out.png --shot-frames=90`, then look at the PNG.
-- Tests: GUT in `tests/`, run headless. Logic (tasks, AI decisions, save) must be unit-tested.
+- Tests: GUT 9.7.1 (MIT) in `addons/gut`, tests in `tests/unit` and `tests/integration`, run headless.
+  Logic (tasks, AI decisions, save) must be unit-tested. Run all:
+  `godot --headless --path . --fixed-fps 60 -s addons/gut/gut_cmdln.gd` (config in `.gutconfig.json`;
+  `--fixed-fps 60` makes simulated seconds run faster than real time).
 
 ## Physics layers
 1 world, 2 goose, 3 npc, 4 item, 5 zone (Area3D triggers), 6 vision_blocker.
@@ -54,3 +57,6 @@ warm wood #B9774A, brick red #C4553F, mustard #E3B341, plum #7A4B7A, lamp glow #
 - Goose model animations: `idle`, `walk`, `run`, `sneak_idle`, `sneak_walk`, `honk`, `flap`, `grab`.
 - Tasks: `TaskDef` Resource {id, level_id, text, fact, match: Dictionary, count, hidden, is_final}.
   A task completes when `Events.fact` fires with its `fact` name and every `match` key equal, `count` times.
+  Multi-part tasks: `requires_all: Array[Dictionary]` of match dictionaries, each ticked by a `fact` event
+  in any order (`match`/`count` ignored); optional `unset_fact` (e.g. `item_left_zone`) un-ticks a part.
+  Defs live in `src/tasks/defs/<level_id>/*.tres`; `TaskManager` autoload loads them, saves to user://save.json.

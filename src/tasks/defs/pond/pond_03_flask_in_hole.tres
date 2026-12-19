@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TaskDef" format=3]
+
+[ext_resource type="Script" path="res://src/tasks/task_def.gd" id="1_taskdef"]
+
+[resource]
+script = ExtResource("1_taskdef")
+id = &"pond_03_flask_in_hole"
+level_id = &"pond"
+text = "Drop the flask down the fishing hole"
+fact = &"item_in_zone"
+match = {"item": "flask", "zone": "fishing_hole"}
+count = 1
+hidden = false
+is_final = false
