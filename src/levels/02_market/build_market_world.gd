@@ -236,6 +236,10 @@ func height(x: float, z: float) -> float:
 	var d := _outside(p)
 	if d < 0.6:
 		return 0.0
+	# The pockets beyond the arches are dead flat, so a sledge left there comes to rest.
+	for g: Vector3 in [POND_GATE, HILL_GATE]:
+		if absf(x - g.x) < ARCH_OPEN * 0.5 + 1.0 and d < POCKET_DEPTH + 1.0:
+			return 0.0
 	var h := smoothstep(0.6, 8.0, d) * 0.9 + smoothstep(8.0, 45.0, d) * 6.0
 	h += noise.get_noise_2d(x * 0.5 + 100.0, z * 0.5) * smoothstep(3.0, 25.0, d) * 2.0
 	# The sledging hill rises beyond the north-east.

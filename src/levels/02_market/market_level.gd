@@ -493,6 +493,20 @@ func _build_shopper_things() -> void:
 		yaw = park.basis.get_euler().y})
 	sledge.weight = Item.Weight.HEAVY
 	sledge.drag_max_speed = 2.4
+	# Its fitted box chattered on the ground mesh and never came to rest: two rounded runners
+	# sit still.
+	var fitted := sledge.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D
+	var centre := fitted.position
+	fitted.queue_free()
+	for side in [-1, 1]:
+		var runner := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.1
+		cap.height = 1.22
+		runner.shape = cap
+		runner.rotation.z = PI * 0.5
+		runner.position = Vector3(centre.x, 0.1, centre.z + side * 0.12)
+		sledge.add_child(runner)
 
 
 func _set_basket_zone(live: bool) -> void:
