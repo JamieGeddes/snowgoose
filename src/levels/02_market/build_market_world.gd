@@ -333,12 +333,12 @@ func _build_walls() -> void:
 		for k in 9:
 			var z := -16.0 + k * 4.0
 			_wall_piece(walls, Vector3(x, 0, z), 90.0 * side, false, "Wall%s%02d" % ["E" if side > 0 else "W", k])
-	# Corner piers close the gaps where the walls meet.
+	# Corner colliders close the small gaps where the walls meet (the sections overlap enough
+	# to look joined).
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
 			var body := _body(walls, "WallCorner%s%s" % ["E" if sx > 0 else "W", "S" if sz > 0 else "N"],
 				Vector3(sx * HALF_X, 0, sz * HALF_Z))
-			_model(body, "stone_wall", "Model", Vector3.ZERO, Vector3(0.16, 1.05, 1.0))
 			_box(body, Vector3(0.64, WALL_H, 0.64), Vector3(0, WALL_H * 0.5, 0))
 	# Walkable pockets beyond the arches, closed off by invisible walls.
 	for g: Vector3 in [POND_GATE, HILL_GATE]:
@@ -349,6 +349,10 @@ func _build_walls() -> void:
 			_box(body, Vector3(0.6, WALL_H, POCKET_DEPTH), Vector3(sx * (ARCH_OPEN * 0.5 + 0.3), WALL_H * 0.5, mid),
 				"Side%d" % (sx + 1))
 		_box(body, Vector3(ARCH_OPEN + 1.2, WALL_H, 0.6), Vector3(0, WALL_H * 0.5, out * (WALL_T * 0.5 + POCKET_DEPTH + 0.3)), "End")
+		# Banked snow either side shows where the way out runs.
+		for sx in [-1, 1]:
+			_inst(structures, ENV + "snowbank_b.glb", "PocketDrift%s%d" % ["S" if out > 0 else "N", sx + 1],
+				Vector3(g.x + sx * (ARCH_OPEN * 0.5 + 1.0), -0.1, g.z + out * 2.6), 90.0 + sx * 8.0, 0.75)
 
 
 func _wall_piece(parent: Node3D, pos: Vector3, yaw: float, arch: bool, n: String) -> void:
