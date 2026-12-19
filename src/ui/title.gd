@@ -176,6 +176,6 @@ func start_game() -> void:
 	tw.tween_property(fade, "color:a", 1.0, 0.4)
 	tw.tween_callback(func() -> void:
 		if use_game:
-			get_node("/root/Game").call("start_level", &"pond")
+			get_node("/root/Game").call("play")
 		else:
 			get_tree().change_scene_to_file(next_scene))
