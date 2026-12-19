@@ -1,7 +1,7 @@
 extends Node3D
 ## Preview of the Level 1 villagers side by side.
 ## Usage: godot --path . res://src/npc/models/villager_preview.tscn -- --anim=walk
-## Optional: --seek=0.5 (freeze at that fraction of the animation), --view=front|side|back|three|top,
+## Optional: --cast=l1|l2|all (default l1), --seek=0.5 (freeze at that fraction of the animation), --view=front|side|back|three|top,
 ## --only=fisher, --zoom=1.0, --look=0.85 (camera target height),
 ## --toon=on|nolines|off, --props (attach Level 1 props to head_top / grip_r). Combine with DevCapture's --shot=/abs/out.png.
 
@@ -9,6 +9,12 @@ const MODELS: Array[String] = [
 	"res://assets/villagers/fisher.glb",
 	"res://assets/villagers/skater.glb",
 	"res://assets/villagers/hut_keeper.glb",
+]
+const MODELS_L2: Array[String] = [
+	"res://assets/villagers/baker.glb",
+	"res://assets/villagers/greengrocer.glb",
+	"res://assets/villagers/knitter.glb",
+	"res://assets/villagers/shopper.glb",
 ]
 const SPACING := 1.25
 ## Props shown with --props, attached to the shared attachment bones.
@@ -26,6 +32,7 @@ var _zoom := 1.0
 var _look := 0.85
 var _toon := "on"
 var _props := false
+var _cast := "l1"  # l1 | l2 | all
 
 
 func _ready() -> void:
@@ -42,12 +49,19 @@ func _ready() -> void:
 			_zoom = float(arg.trim_prefix("--zoom="))
 		elif arg.begins_with("--toon="):
 			_toon = arg.trim_prefix("--toon=")
+		elif arg.begins_with("--cast="):
+			_cast = arg.trim_prefix("--cast=")
 		elif arg == "--props":
 			_props = true
 		elif arg.begins_with("--look="):
 			_look = float(arg.trim_prefix("--look="))
 	_build_stage()
-	var paths := MODELS.filter(func(p: String) -> bool: return _only == "" or p.get_file().get_basename() == _only)
+	var all_paths: Array[String] = []
+	if _cast != "l2":
+		all_paths.append_array(MODELS)
+	if _cast != "l1":
+		all_paths.append_array(MODELS_L2)
+	var paths := all_paths.filter(func(p: String) -> bool: return _only == "" or p.get_file().get_basename() == _only)
 	for i in paths.size():
 		var scene := load(paths[i]) as PackedScene
 		var model := scene.instantiate() as Node3D

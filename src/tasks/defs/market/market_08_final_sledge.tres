@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TaskDef" format=3]
+
+[ext_resource type="Script" path="res://src/tasks/task_def.gd" id="1_taskdef"]
+
+[resource]
+script = ExtResource("1_taskdef")
+id = &"market_08_final_sledge"
+level_id = &"market"
+text = "Lift the latch and drag the sledge through the hill gate"
+fact = &"item_in_zone"
+match = {"item": "sledge", "zone": "hill_gate"}
+count = 1
+hidden = true
+is_final = true

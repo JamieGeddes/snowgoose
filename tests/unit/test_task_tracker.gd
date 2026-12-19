@@ -163,3 +163,15 @@ func test_level_one_snowman_and_sign_tasks() -> void:
 	# Radio changed back by the fisher does not count.
 	tracker.handle_fact(&"interacted", {target = &"radio", by = &"fisher", state = &"news"})
 	assert_false(tracker.is_complete(&"pond_06_radio_station"))
+
+
+func test_unlock_opens_a_later_level() -> void:
+	_add_level(&"pond")
+	_add_level(&"market")
+	assert_false(tracker.is_level_unlocked(&"market"))
+	assert_eq(tracker.handle_fact(&"f", {n = 1, level = "market"}).size(), 0, "locked level ignores facts")
+	assert_true(tracker.unlock(&"market"))
+	assert_false(tracker.unlock(&"market"), "already open")
+	assert_false(tracker.unlock(&"nowhere"), "unknown level")
+	assert_eq(_types(tracker.handle_fact(&"f", {n = 1, level = "market"})), ["task_completed:market_t1"])
+	assert_false(tracker.is_level_unlocked(&"hill"), "nothing else opened")

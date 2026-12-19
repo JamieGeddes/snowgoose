@@ -54,6 +54,7 @@ LAMP = "#FFD98A"
 SKIN_LIGHT = "#F2C6A2"
 SKIN_MEDIUM = "#D29A72"
 SKIN_DEEP = "#8A5A3C"
+SKIN_WARM = "#B57A52"
 
 TORSO_PROFILES = {
 	# (u along hem->neck, width factor, depth factor, forward offset factor)
@@ -86,7 +87,9 @@ def spec(**kw) -> dict:
 		nose=(1.0, 1.0, 1.0),  # size multipliers x, y(out), z
 		nose_colour=None,
 		hair=INK,
-		hair_style="short",    # short | bob | horseshoe | messy
+		hair_style="short",    # short | bob | horseshoe | messy | bun
+		hat=None,              # None | baker_cap (colour is hat_colour)
+		hat_colour=SNOW,
 		beard=False,
 		brow_size=1.0,
 		mouth="smile",         # smile | grin | none
@@ -135,6 +138,42 @@ CHARACTERS = {
 		hair="#7A3B2A", hair_style="bob", brow_size=1.1, mouth="grin",
 		coat=PLUM, trousers=INK, boots=WOOD, mittens=MUSTARD,
 		collar="scarf", collar_colour=TEAL, apron=LAMP, apron_pocket=BRICK,
+	),
+
+	"baker": spec(
+		name="baker", height=1.88, build=0.85, leg_ratio=0.46, arm_ratio=0.80, head_scale=1.02,
+		hem_drop=0.14, profile="barrel",
+		skin=SKIN_MEDIUM, blush="#E0705F", nose=(1.0, 1.0, 1.0),
+		hair="#8A5A3C", hair_style="short", brow_size=1.1, mouth="grin",
+		hat="baker_cap", hat_colour=SNOW,
+		coat=SNOW, trousers=PINE, boots=WOOD, mittens=SNOW_SHADOW,
+		collar="roll", collar_colour=SNOW, apron=BRICK, apron_pocket="#A8432F",
+	),
+	"greengrocer": spec(
+		name="greengrocer", height=1.50, build=1.0, leg_ratio=0.42, arm_ratio=0.78, head_scale=1.06,
+		hem_drop=0.05, profile="barrel",
+		skin=SKIN_LIGHT, blush="#E0705F", nose=(1.2, 1.1, 1.1), nose_colour="#E7957F",
+		hair="#5A3A2A", hair_style="horseshoe", brow_size=1.9, mouth="smile",
+		coat=PINE, trousers="#3A3340", boots=INK, boot_style="welly", mittens=MUSTARD,
+		collar="roll", collar_colour="#245439",
+		apron=MUSTARD, apron_pocket=WOOD, pockets=False,
+	),
+	"knitter": spec(
+		name="knitter", height=1.50, build=0.05, leg_ratio=0.45, arm_ratio=0.84, head_scale=1.05,
+		hem_drop=0.18, profile="pear",
+		skin=SKIN_LIGHT, blush="#EBA79A", nose=(0.9, 0.9, 0.95),
+		hair="#A3A8B3", hair_style="bun", brow_size=0.8, mouth="smile",
+		coat=TEAL, coat_felt=True, trousers=PLUM, boots="#4A4450", mittens=PLUM,
+		collar="scarf", collar_colour=PLUM,
+	),
+	"shopper": spec(
+		name="shopper", height=1.70, build=0.25, leg_ratio=0.50, arm_ratio=0.86, head_scale=1.0,
+		hem_drop=0.07, profile="lanky",
+		skin=SKIN_WARM, blush="#A8604F", nose=(1.0, 0.95, 0.95),
+		hair="#3A2A22", hair_style="messy", brow_size=1.0, mouth="smile",
+		coat=ICE, stripes=(TEAL, [(0.40, 0.47), (0.56, 0.63), (0.72, 0.79)]),
+		trousers=PLUM, boots=TEAL, mittens=GOOSE_WHITE,
+		collar="funnel", hood=True, toggles=WOOD,
 	),
 }
 
@@ -912,6 +951,16 @@ def build_head(mb, body, skin, hair, ink, white):
 			k = lerp(1.07, 0.88, face)
 			return Vector((d.x * R.x * k, d.y * R.y * k, d.z * R.z * k))
 		mb.blob(hc, R, hair, H, seg=32, rings=20, shape=short)
+		if style == "bun":
+			p, n = on_head((0, -0.75, 0.62), 0.0)
+			mb.blob(p + Vector((0, -0.03, 0.03)), (0.055, 0.055, 0.05), hair, H, seg=18, rings=10)
+
+	if s["hat"] == "baker_cap":
+		hat = ("hat", s["hat_colour"])
+		band_z = c.z + R.z * 0.52
+		mb.sweep([(0, c.y, band_z), (0, c.y, band_z + 0.07)], [R.x * 1.04, R.x * 1.06], ("hat_band", shade(s["hat_colour"], 0.93)),
+				 H, seg=28, cap_rings=3, squash=(1.0, 0.95))
+		mb.blob((0, c.y, band_z + 0.15), (R.x * 1.12, R.y * 1.08, 0.12), hat, H, seg=28, rings=14)
 
 	if s["beard"]:
 		beard = hair
@@ -1001,7 +1050,7 @@ def export(arm, obj, name):
 
 def main():
 	argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-	names = argv or list(CHARACTERS)
+	names = argv or ["fisher", "skater", "hut_keeper"]
 	for n in names:
 		arm, obj, body = build_character(CHARACTERS[n])
 		print(f"[villager] {n}: hip {body.hip_z:.3f} torso {body.torso_len:.3f} arm_out "

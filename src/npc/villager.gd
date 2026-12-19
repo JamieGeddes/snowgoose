@@ -36,6 +36,10 @@ const GRAVITY := 9.8
 ## Owned items away from home are noticed when the villager is within this distance of home.
 @export var notice_missing_radius := 7.0
 @export var catch_distance := 1.3
+## After only stopping to look at the goose (noticing), carry on with the routine step instead
+## of starting it again. Off by default (Level 1's villagers restart the step); without it a
+## goose standing in view can stall long steps for ever.
+@export var keep_step_after_notice := false
 ## Replaces walk/run while moving (the skater uses `skate`). Empty: walk/run by speed.
 @export var move_animation: StringName = &""
 @export var placeholder_colour := Color("#7A4B7A")
@@ -294,8 +298,11 @@ func _on_brain_state_changed(old_state: VillagerBrain.State, new_state: Villager
 			_drop_held()
 			_knock_off_worn()
 		VillagerBrain.State.ROUTINE:
-			runner.resume()
-			_used_step = false
+			if keep_step_after_notice and old_state == VillagerBrain.State.NOTICE:
+				runner.continue_step()
+			else:
+				runner.resume()
+				_used_step = false
 	if old_state == VillagerBrain.State.ROUTINE:
 		_nav_target = Vector3.INF
 	state_changed.emit(state)

@@ -51,6 +51,10 @@ static func jobs() -> Array:
 		[&"oof", SR, false, 2, 1601, oof],
 		[&"hmph", SR, false, 1, 1701, hmph],
 		[&"thud", SR, false, 2, 1801, thud],
+		[&"chalk_rub", SR, false, 3, 2401, chalk_rub],
+		[&"latch", SR, false, 2, 2501, latch],
+		[&"cabbage_tumble", SR, false, 2, 2601, cabbage_tumble],
+		[&"tray_clatter", SR, false, 3, 2701, tray_clatter],
 		[&"m_bell", MUSIC_SR, false, 1, 0, func(_s: int) -> PackedFloat32Array: return mallet(MUSIC_SR, 72, 1.3)],
 		[&"m_pluck", MUSIC_SR, false, 1, 0, func(_s: int) -> PackedFloat32Array: return pluck(MUSIC_SR, 48, 1.1, 0.9965, 0.6)],
 		[&"m_pizz", MUSIC_SR, false, 1, 0, func(_s: int) -> PackedFloat32Array: return pluck(MUSIC_SR, 72, 0.45, 0.982, 0.9)],
@@ -534,6 +538,97 @@ static func gate_creak(seed: int) -> PackedFloat32Array:
 		var env := minf(1.0, t / 0.04) * (1.0 - smoothstep(0.45, 0.6, t))
 		buf[i] = (r1.process(exc) + r2.process(exc) * 0.7 + r3.process(exc) * 0.4) * env * 3.0
 	_add(buf, _wood(r, 520.0, 1400.0), int(0.62 * SR), 0.6)
+	return finish(buf, SR)
+
+
+## Chalk rubbed off a board: three dry scrubbing strokes of gritty band-passed noise.
+static func chalk_rub(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _buf(0.5, SR)
+	var strokes := 3
+	var len_s := 0.14
+	var gap := 0.16
+	for s in strokes:
+		var off := int((s * gap + r.randf_range(0.0, 0.01)) * SR)
+		var bp := Biquad.new().bandpass(r.randf_range(2800.0, 4200.0), 0.9, SR)
+		var lo := Biquad.new().bandpass(r.randf_range(900.0, 1300.0), 1.0, SR)
+		var amp := r.randf_range(0.8, 1.0)
+		for k in int(len_s * SR):
+			if off + k >= buf.size():
+				break
+			var t := float(k) / SR
+			var u := t / len_s
+			var grit := r.randf_range(-1.0, 1.0) * (1.0 if r.randf() < 0.4 else 0.2)
+			var env := sin(PI * u) * (0.7 + 0.3 * sin(TAU * 55.0 * t))
+			buf[off + k] += (bp.process(grit) + lo.process(grit) * 0.4) * env * amp
+	return finish(buf, SR, 0.8)
+
+
+## Lifting a wooden latch bar out of an iron catch: low wooden clunk, then a short metal rattle.
+static func latch(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _buf(0.4, SR)
+	_add(buf, _wood(r, r.randf_range(200.0, 260.0), r.randf_range(620.0, 760.0)), 0, 1.2)
+	for k in 4:
+		var at := int((0.07 + k * r.randf_range(0.03, 0.045)) * SR)
+		var f := r.randf_range(2600.0, 4200.0)
+		var ring := Biquad.new().bandpass(f, 25.0, SR)
+		var tick := _buf(0.09, SR)
+		for i in tick.size():
+			var exc := r.randf_range(-1.0, 1.0) if i < int(0.0008 * SR) else 0.0
+			tick[i] = ring.process(exc * 6.0) * exp(-float(i) / (0.02 * SR))
+		_add(buf, tick, at, 0.6 * pow(0.75, k))
+	return finish(buf, SR)
+
+
+## Five cabbages tumbling off a tray: soft leafy thuds staggered over about 0.8 s.
+static func cabbage_tumble(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _buf(0.9, SR)
+	var hits := r.randi_range(5, 6)
+	for h in hits:
+		var at := int((0.02 + float(h) / hits * 0.65 + r.randf_range(0.0, 0.05)) * SR)
+		var f0 := r.randf_range(80.0, 140.0)
+		var lp := Biquad.new().lowpass(r.randf_range(900.0, 1500.0), 0.7, SR)
+		var leaf := Biquad.new().bandpass(r.randf_range(2500.0, 3500.0), 1.0, SR)
+		var one := _buf(0.16, SR)
+		var ph := 0.0
+		for i in one.size():
+			var t := float(i) / SR
+			ph += lerpf(f0, f0 * 0.6, minf(1.0, t / 0.06)) / SR
+			var body := sin(TAU * ph) * exp(-t / 0.035)
+			var rustle := (lp.process(r.randf_range(-1.0, 1.0)) * 0.6 + leaf.process(r.randf_range(-1.0, 1.0)) * 0.25) * exp(-t / 0.03)
+			one[i] = (body + rustle) * minf(1.0, t / 0.002)
+		_add(buf, one, at, r.randf_range(0.5, 1.0))
+	return finish(buf, SR)
+
+
+## Metal baking tray hitting cobbles: bright inharmonic crash, then a few shrinking bounces.
+static func tray_clatter(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _buf(0.75, SR)
+	var base := r.randf_range(900.0, 1150.0)
+	var ratios := [1.0, 1.59, 2.14, 2.65, 3.51]
+	var amps := [0.6, 0.5, 0.4, 0.3, 0.2]
+	var at := 0.0
+	var amp := 1.0
+	var gap := 0.13
+	for b in 4:
+		var click := Biquad.new().bandpass(4500.0, 1.2, SR)
+		var one := _buf(0.3, SR)
+		var detune := r.randf_range(0.97, 1.03)
+		for i in one.size():
+			var t := float(i) / SR
+			var s := 0.0
+			for p in ratios.size():
+				s += sin(TAU * base * detune * float(ratios[p]) * t) * float(amps[p]) * exp(-t / (0.09 - 0.012 * p))
+			s *= minf(1.0, t / 0.001)
+			s += click.process(r.randf_range(-1.0, 1.0)) * exp(-t / 0.012) * 0.9
+			one[i] = s
+		_add(buf, one, int(at * SR), amp)
+		at += gap
+		gap *= 0.6
+		amp *= 0.55
 	return finish(buf, SR)
 
 

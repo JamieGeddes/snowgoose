@@ -67,10 +67,13 @@ func get_task(task_id: StringName) -> TaskDef:
 	return tracker.get_def(task_id)
 
 
-## The furthest unlocked level.
+## The furthest unlocked level in level order (not unlock order, which a save may scramble).
 func current_level() -> StringName:
 	var unlocked := tracker.unlocked_levels()
-	return unlocked[-1] if not unlocked.is_empty() else &""
+	for i in range(tracker.level_order.size() - 1, -1, -1):
+		if tracker.level_order[i] in unlocked:
+			return tracker.level_order[i]
+	return &""
 
 
 func load_progress() -> void:
@@ -80,6 +83,15 @@ func load_progress() -> void:
 
 func save_progress() -> void:
 	SaveGame.write(tracker.to_save_dict(), save_path)
+
+
+## Opens `level_id` (dev runs and tests that start a later level on fresh progress).
+func unlock_level(level_id: StringName) -> void:
+	if tracker.unlock(level_id):
+		tracker.dirty = false
+		if autosave:
+			save_progress()
+		progress_changed.emit()
 
 
 ## Wipes progress and the save file. Pond is unlocked again.

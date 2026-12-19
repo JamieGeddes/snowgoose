@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TaskDef" format=3]
+
+[ext_resource type="Script" path="res://src/tasks/task_def.gd" id="1_taskdef"]
+
+[resource]
+script = ExtResource("1_taskdef")
+id = &"market_01_scales"
+level_id = &"market"
+text = "Weigh yourself on the greengrocer's scales"
+fact = &"goose_weighed"
+match = {}
+count = 1
+hidden = false
+is_final = false

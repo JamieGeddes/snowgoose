@@ -27,6 +27,10 @@ signal task_revealed(task_id: StringName)
 signal level_completed(level_id: StringName)
 signal level_unlocked(level_id: StringName)
 
+## The goose walked into a level exit. Game loads `level_id` with the goose at `entry`
+## (&"start", &"from_pond", ...) if that level has a scene, and ignores it otherwise.
+signal travel_requested(level_id: StringName, entry: StringName)
+
 ## UI hints. `action` is an input action name, `text` the prompt ("Grab", "Ring bell"). Empty text hides it.
 signal prompt_changed(action: StringName, text: String)
 
