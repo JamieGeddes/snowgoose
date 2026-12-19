@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TaskDef" format=3]
+
+[ext_resource type="Script" path="res://src/tasks/task_def.gd" id="1_taskdef"]
+
+[resource]
+script = ExtResource("1_taskdef")
+id = &"hill_07_lost_property"
+level_id = &"hill"
+text = "Fill the lost property box"
+fact = &"item_in_zone"
+match = {}
+count = 1
+hidden = false
+is_final = false
+requires_all = Array[Dictionary]([{"item": "bobble_hat", "zone": "lost_property"}, {"item": "trowel", "zone": "lost_property"}, {"item": "flask", "zone": "lost_property"}])
