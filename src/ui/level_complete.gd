@@ -66,7 +66,7 @@ func show_for(level_id: StringName) -> void:
 			total += 1
 			if r.done:
 				done += 1
-	var level_name: String = Hud.LEVEL_NAMES.get(level_id, String(level_id).capitalize())
+	var level_name: String = LevelFlow.level_name(level_id)
 	_title.text = "%s complete!" % level_name
 	_sub.text = "%d of %d tasks done" % [done, total] if total > 0 else "All done!"
 	_root.visible = true

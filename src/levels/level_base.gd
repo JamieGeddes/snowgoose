@@ -193,6 +193,7 @@ func _ready() -> void:
 	if "--dev-fresh" in OS.get_cmdline_user_args():
 		TaskManager.save_path = "user://dev_save.json"
 		TaskManager.reset_progress()
+		TaskManager.unlock_level(_level_id())  # a later level played straight away
 	world = get_node(_world_path()) as Node3D
 	goose = $Goose as Goose
 	goose_camera = $GooseCamera as GooseCamera
@@ -698,6 +699,7 @@ func _celebrate() -> void:
 ## --dev-shot=/abs/out.png [--dev-shot-frames=150] (with --dev-render-size: save the offscreen frame)
 ## --dev-scale=0.85 (3D render scale with FSR, not saved)
 ## --dev-disable=shadows,outline,probe,snow,fog,glow (switch features off to price them).
+## --dev-todo (open the HUD's to-do list, for screenshots).
 func _dev_options() -> void:
 	var opts := {}
 	for arg in OS.get_cmdline_user_args():
@@ -737,6 +739,10 @@ func _dev_options() -> void:
 	if opts.has("complete"):
 		var id := _level_id()
 		get_tree().create_timer(1.0).timeout.connect(func() -> void: Events.level_completed.emit(id))
+	if opts.has("todo"):
+		for hud in get_children():
+			if hud.has_method(&"set_note_open"):
+				hud.call_deferred(&"set_note_open", true)
 	if opts.has("disable"):
 		_dev_disable((opts["disable"] as String).split(","))
 	if opts.has("timing"):

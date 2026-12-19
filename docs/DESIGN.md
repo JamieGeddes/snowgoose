@@ -68,3 +68,16 @@ Props to model: market stall (three awning colours), handcart, baking tray, bun,
 cabbage, apple, platform scales, chalkboard, wicker chair, wool ball, bobble hat, mitten, knitting basket,
 shopping basket, chestnut bag, brazier, fountain with heron statue, bell post, latch bar, barrel, sack,
 bunting, stone wall section, wall gate arch.
+
+As built (where the level differs from the plan above):
+- The walled square is 44 x 36 m (11 by 9 wall sections), not 50 x 40: the larger square felt empty.
+- Scales: the goose has to stand on the platform for about a second to be weighed.
+- Cabbages: pulling any cabbage out of the pyramid topples the rest; the greengrocer gathers them back.
+- The bag of roast chestnuts rides in the shopper's basket; the turnip only goes in while she has set the
+  basket down to browse, and then rides along in it.
+- The wool ball leaves a strand of wool back to the knitting basket wherever it goes.
+- Tray: the baker carries it between the handcart and the counter both ways; a close honk while she
+  carries it drops it, and a loaded tray spills buns anyone can take.
+- Picnic: food left by the bench is laid out on the seat. A spilt bun counts as well as one from the stall.
+- Final: lifting the latch swings the hill gate ajar; the sledge must be dragged into the space beyond the
+  arch and let go. The gate then opens fully and leads on to the hill.

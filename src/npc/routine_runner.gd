@@ -62,3 +62,9 @@ func advance() -> bool:
 func resume() -> void:
 	step_time = 0.0
 	arrived = false
+
+
+## Carry on with the current step after a short pause (a glance at the goose): walk back to
+## it if needed, but keep the time already spent on it.
+func continue_step() -> void:
+	arrived = false

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TaskDef" format=3]
+
+[ext_resource type="Script" path="res://src/tasks/task_def.gd" id="1_taskdef"]
+
+[resource]
+script = ExtResource("1_taskdef")
+id = &"market_05_wool_fountain"
+level_id = &"market"
+text = "Take the knitter's wool for a walk to the fountain"
+fact = &"item_in_zone"
+match = {"item": "wool_ball", "zone": "fountain"}
+count = 1
+hidden = false
+is_final = false

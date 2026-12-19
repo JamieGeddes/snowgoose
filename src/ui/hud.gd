@@ -6,10 +6,6 @@ extends CanvasLayer
 const UI_THEME := preload("res://src/ui/theme.tres")
 const PAPER := Color("FBF3DC")
 const INK := Color("26222B")
-const LEVEL_NAMES := {
-	&"pond": "Frozen Pond", &"market": "Market Square", &"hill": "Windy Hill",
-	&"station": "Old Station", &"square": "Town Square",
-}
 const NOTE_WIDTH := 680.0
 const TOAST_HOLD := 2.5
 const HINT_SECONDS := 12.0
@@ -106,7 +102,13 @@ func _build_note() -> void:
 	_safe.add_child(_note)
 
 
+## The level being played (the HUD sits in its scene), else the furthest unlocked one.
 func _level_id() -> StringName:
+	var n := get_parent()
+	while n != null:
+		if n.has_method(&"_level_id"):
+			return n.call(&"_level_id")
+		n = n.get_parent()
 	if has_node("/root/TaskManager"):
 		return TaskManager.current_level()
 	return &"pond"
@@ -120,7 +122,7 @@ func _refresh_note() -> void:
 		_note_box.remove_child(c)
 	var level := _level_id()
 	var title := Label.new()
-	title.text = LEVEL_NAMES.get(level, String(level).capitalize())
+	title.text = LevelFlow.level_name(level)
 	title.add_theme_font_size_override("font_size", 46)
 	title.add_theme_color_override("font_color", Color("2B6F8A"))
 	_note_box.add_child(title)

@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/shaders/cobbles.gdshader" id="1_ib2cl"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ib2cl")
+shader_parameter/shadow_tint = Color(0.82, 0.9, 1, 1)
+shader_parameter/shadow_fill = 0.72
+shader_parameter/band_softness = null
+shader_parameter/terminator = null
+shader_parameter/half_band_at = null
+shader_parameter/half_band_level = null
+shader_parameter/rim_amount = 0.0
+shader_parameter/rim_width = null
+shader_parameter/specular_amount = null
+shader_parameter/specular_size = null
+shader_parameter/snow_color = null
+shader_parameter/path_color = Color(0.77, 0.81, 0.89, 1)
+shader_parameter/stone_a = null
+shader_parameter/stone_b = null
+shader_parameter/joint_color = null
+shader_parameter/stone_size = null
+shader_parameter/joint_width = null
+shader_parameter/tone_variation = null
+shader_parameter/sparkle_density = null
+shader_parameter/sparkle_cells = null
+shader_parameter/sparkle_strength = null
