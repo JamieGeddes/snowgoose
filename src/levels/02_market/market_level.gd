@@ -44,6 +44,8 @@ enum Bake { LOAD, CARRY_OUT, UNLOAD, SERVE, TAKE_BACK, CARRY_BACK, PUT_BACK, RES
 const BROWSE_STEPS: Array[int] = [1, 3, 4, 5]
 ## The greengrocer's step after rewriting the chalkboard.
 const GROCER_AFTER_CHALK := 6
+## The greengrocer's step tidying the cabbage pyramid.
+const GROCER_TIDY_PYRAMID := 3
 
 var _tray: Item
 var _tray_load: Node3D
@@ -278,7 +280,11 @@ func _build_grocer() -> void:
 	for i in spots.size():
 		var c := _item(&"cabbage", "cabbage", _at(pyr, spots[i]), {name = "Cabbage%d" % (i + 1), owner = &"greengrocer",
 			pinned = true, mass = 0.5, yaw = i * 1.3})
+		# Toppled cabbages rolling round the stand still count as on the stall: only one the
+		# goose runs off with needs fetching.
+		c.home_tolerance = 3.0
 		c.picked_up.connect(_on_cabbage_picked.bind(c))
+		c.released.connect(_on_cabbage_released.bind(c))
 		_cabbages.append(c)
 
 	var stall := &"GrocerStall"
@@ -307,6 +313,7 @@ func _set_chalk(prices: bool) -> void:
 
 
 func _on_cabbage_picked(by: StringName, cabbage: Item) -> void:
+	_sort_cabbages()
 	if not _pyramid_up or by != &"goose":
 		return
 	_pyramid_up = false
@@ -324,6 +331,36 @@ func _on_cabbage_picked(by: StringName, cabbage: Item) -> void:
 		c.linear_velocity = out * randf_range(1.2, 2.0) + Vector3(0, randf_range(0.6, 1.4), 0)
 		c.angular_velocity = Vector3(randf_range(-8, 8), randf_range(-3, 3), randf_range(-8, 8))
 	Events.emit_fact(&"pyramid_toppled", {by = by})
+
+
+## The greengrocer has put a cabbage back: it stays put (otherwise the ones lying round the
+## stand knocked it straight off again), and she restacks the rest while she is there.
+func _on_cabbage_released(by: StringName, cabbage: Item) -> void:
+	_sort_cabbages()
+	if by == &"greengrocer" and cabbage.global_position.distance_to(cabbage.home_transform.origin) < 0.05:
+		_restack()
+
+
+func _restack() -> void:
+	for c in _cabbages:
+		if not c.is_held() and c.is_at_home():
+			c.return_home()
+			c.freeze = true
+	_sort_cabbages()
+
+
+## Villagers look their things up by id and take the first match, so with five cabbages the
+## greengrocer kept fetching one already on the pile while the goose's lay loose, for ever.
+## Keep any cabbage away from the stand first in her list so that is the one she goes for.
+func _sort_cabbages() -> void:
+	var grocer := villagers.get(&"greengrocer") as Villager
+	if grocer == null:
+		return
+	var owned: Array = grocer.get(&"_owned")
+	for c in _cabbages:
+		if not c.is_at_home():
+			owned.erase(c)
+			owned.push_front(c)
 
 
 ## The pyramid counts as standing again once every cabbage is back in place.
@@ -656,8 +693,11 @@ func _build_villagers() -> void:
 		_step(A.ANIMATE, S + "GrocerBack", 2.0, &"look_around"),
 	]
 	var gc := spot("GrocerCounter")
-	_villager(&"greengrocer", "greengrocer", gc.global_position, gc.rotation.y, grocer,
+	var gv := _villager(&"greengrocer", "greengrocer", gc.global_position, gc.rotation.y, grocer,
 		{walk = 0.95, run = 2.5, extra = {protected_zones = [&"scales", &"grocer_stall"], responds_to = [&"chalkboard"]}})
+	# The shortest way out from behind her counter shaves the stall's back post, and she
+	# walked into it and stuck there: paths through the middle of the navmesh keep her clear.
+	gv.nav.path_postprocessing = NavigationPathQueryParameters3D.PATH_POSTPROCESSING_EDGECENTERED
 
 	# Knitter: knits in her chair facing the square, now and then rearranges the hats. Slow on
 	# her feet, but she sees a long way.
@@ -674,6 +714,8 @@ func _build_villagers() -> void:
 	kv.perception.fov_degrees = 100.0
 	kv.brain.chase_lose_time = 5.0
 	kv.brain.chase_max_time = 14.0
+	# Like the greengrocer, she stuck on her stall's back post walking round from her chair.
+	kv.nav.path_postprocessing = NavigationPathQueryParameters3D.PATH_POSTPROCESSING_EDGECENTERED
 
 	# Shopper: wanders stall to stall with her basket, setting it down to browse. Chases hard
 	# but gives up quickly.
@@ -705,6 +747,10 @@ func _watch_steps(v: Villager, on_enter: Callable) -> void:
 func _on_grocer_step(step: int) -> void:
 	if step == GROCER_AFTER_CHALK and _chalk_blank != null and _chalk_blank.visible:
 		_set_chalk(true)
+	# Toppled cabbages lying by the stand count as "at home" to her, so nobody ever picked
+	# them up: she stacks them again when her rounds reach the pyramid.
+	if step == GROCER_TIDY_PYRAMID and not _pyramid_up:
+		_restack()
 
 
 func _level_physics(delta: float) -> void:
