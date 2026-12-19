@@ -14,35 +14,38 @@ import props_lib as L  # noqa: E402
 
 
 def stool():
+	"""Fishing stool, seat top at 0.27 m."""
 	wood = L.mat("wood")
 	dark = L.mat("wood_dark")
-	parts = [L.cyl("seat", 0.19, 0.05, (0, 0, 0.42), wood, verts=24, bevel=0.018)]
+	parts = [L.cyl("seat", 0.19, 0.05, (0, 0, 0.22), wood, verts=24, bevel=0.018)]
 	for i in range(3):
 		a = math.radians(90 + i * 120)
 		x, y = math.cos(a) * 0.12, math.sin(a) * 0.12
-		leg = L.cyl("leg%d" % i, 0.024, 0.45, (x * 1.25, y * 1.25, 0), dark, r2=0.02, verts=10, bevel=0.008)
+		leg = L.cyl("leg%d" % i, 0.024, 0.25, (x * 1.2, y * 1.2, 0), dark, r2=0.02, verts=10, bevel=0.008)
 		leg.rotation_euler = (math.radians(-8) * math.sin(a), math.radians(8) * math.cos(a), 0)
 		parts.append(leg)
-	parts.append(L.torus("brace", 0.105, 0.012, (0, 0, 0.16), dark, major_segs=24, minor_segs=8))
+	parts.append(L.torus("brace", 0.11, 0.011, (0, 0, 0.1), dark, major_segs=24, minor_segs=8))
 	L.join("stool", parts)
 
 
 def fishing_rod():
+	"""Rod along Godot -Z (Blender +Y). Origin = grip point at the middle of the handle,
+	handle axis; the reel hangs below it."""
 	rod = L.mat("rod", "plum")
 	cork = L.mat("cork", "wood_light")
 	metal = L.mat("metal_light")
-	# Lies along +X, butt at the origin, slightly raised so it rests on the reel.
 	parts = [
-		L.cyl("handle", 0.024, 0.32, (0, 0, 0.04), cork, r2=0.021, verts=14, bevel=0.008, rot=(0, 90, 0)),
-		L.cyl("blank", 0.02, 1.0, (0.32, 0, 0.04), rod, r2=0.01, verts=10, bevel=0.004, rot=(0, 90, 0)),
-		L.cyl("reel", 0.05, 0.04, (0.22, 0.045, 0.045), metal, verts=18, bevel=0.01, rot=(90, 0, 0)),
-		L.torus("tip", 0.012, 0.004, (1.31, 0, 0.04), metal, rot=(0, 90, 0), major_segs=10, minor_segs=6),
+		L.cyl("handle", 0.024, 0.32, (0, -0.16, 0), cork, r2=0.021, verts=14, bevel=0.008, rot=(-90, 0, 0)),
+		L.cyl("blank", 0.02, 1.0, (0, 0.16, 0), rod, r2=0.01, verts=10, bevel=0.004, rot=(-90, 0, 0)),
+		L.cyl("reel", 0.05, 0.04, (0.02, 0.06, -0.055), metal, verts=18, bevel=0.01, rot=(0, 90, 0)),
+		L.box("reelfoot", (0.012, 0.05, 0.03), (0, 0.06, -0.03), metal, bevel=0.004),
+		L.torus("tip", 0.012, 0.004, (0, 1.15, 0), metal, rot=(90, 0, 0), major_segs=10, minor_segs=6),
 	]
-	for i, x in enumerate((0.55, 0.85, 1.1)):
-		parts.append(L.torus("guide%d" % i, 0.016, 0.004, (x, 0, 0.065), metal, rot=(0, 90, 0), major_segs=10,
+	for i, y in enumerate((0.4, 0.7, 0.95)):
+		parts.append(L.torus("guide%d" % i, 0.016, 0.004, (0, y, -0.025), metal, rot=(90, 0, 0), major_segs=10,
 			minor_segs=6))
-	# Bright float on the line so the rod reads at a distance.
-	parts.append(L.sphere("bobber", 0.03, (1.33, 0, 0.0), L.mat("bobber", "red"), segs=12, rings=8))
+	# Bright float dangling from the tip so the rod reads at a distance.
+	parts.append(L.sphere("bobber", 0.03, (0, 1.17, -0.06), L.mat("bobber", "red"), segs=12, rings=8))
 	L.join("fishing_rod", parts)
 
 
@@ -126,29 +129,37 @@ def radio():
 
 
 def flat_cap():
+	"""Worn item. Origin = villager `head_top` (crown); brim points Godot -Z (forward).
+	Band sits 0.07 m below the crown with a 0.17 m inner radius."""
 	felt = L.mat("cap_felt", "#8C6A4E")
 	band = L.mat("capband_felt", "#6E513C")
-	crown = L.sphere("crown", 0.13, (0, 0.01, 0.0), felt, scale=(1.0, 1.12, 0.42), segs=28, rings=14)
-	# Squash the bottom half flat so the cap sits on a head.
+	crown = L.sphere("crown", 0.185, (0, 0, 0), felt, scale=(1.0, 1.07, 0.55), segs=28, rings=14)
 	for v in crown.data.vertices:
 		if v.co.z < 0:
-			v.co.z *= 0.12
-	crown.location = (0, 0, 0.012)
-	brim = L.sphere("brim", 0.1, (0, -0.11, 0.012), band, scale=(1.05, 0.6, 0.1), segs=24, rings=10)
-	button = L.sphere("button", 0.016, (0, 0.0, 0.066), band, segs=10, rings=6)
-	L.join("flat_cap", [crown, brim, button])
+			v.co.z *= 0.05
+	crown.location = (0, 0.01, -0.07)
+	ring = L.torus("band", 0.178, 0.014, (0, 0, -0.065), band, major_segs=32, minor_segs=8)
+	for v in ring.data.vertices:
+		v.co.y *= 1.06
+	brim = L.sphere("brim", 0.13, (0, 0.19, -0.072), band, scale=(1.0, 0.6, 0.1), segs=24, rings=10)
+	button = L.sphere("button", 0.018, (0, 0.01, 0.033), band, segs=10, rings=6)
+	L.join("flat_cap", [crown, ring, brim, button])
 
 
 def earmuffs():
+	"""Worn item. Origin = villager `head_top` (crown). Cup centres 0.185 m below and
+	+/-0.175 m to the sides; the band arcs over the crown at +0.02 m."""
 	pad = L.mat("earmuff_felt", "#E58FA8")
 	band = L.mat("band", "plum")
-	parts = [L.torus("band", 0.115, 0.012, (0, 0, 0.0), band, rot=(90, 0, 0), arc=180, major_segs=28, minor_segs=8)]
+	pts = []
+	for k in range(15):
+		a = math.pi * k / 14
+		pts.append((math.cos(a) * 0.175, 0, -0.185 + math.sin(a) * 0.205))
+	parts = [L.tube_path("band", pts, 0.013, band, sides=8)]
 	for side in (-1, 1):
-		parts.append(L.sphere("pad%d" % side, 0.06, (side * 0.118, 0, 0.0), pad, scale=(0.6, 1.0, 1.0), segs=18,
+		parts.append(L.sphere("pad%d" % side, 0.062, (side * 0.18, 0, -0.185), pad, scale=(0.55, 1.0, 1.0), segs=18,
 			rings=10))
-	ob = L.join("earmuffs", parts)
-	ob.location = (0, 0, 0.06)
-	L.apply_all(ob)
+	L.join("earmuffs", parts)
 
 
 def mug():
@@ -314,6 +325,37 @@ def sledge():
 	L.join("sledge", parts)
 
 
+GRIPS = {
+	# Hand attachment point (Blender coords) for handheld items whose origin is their base.
+	# Exported as an empty node named "Grip"; frame matches the item's own axes.
+	"bucket": (0, 0, 0.47),
+	"bucket_fish": (0, 0, 0.47),
+	"flask": (0, 0, 0.13),
+	"mug": (0.09, 0, 0.055),
+	"radio": (0, 0, 0.31),
+	"broom": (0, 0, 1.0),
+	"log": (0, 0, 0.085),
+	"key_ring": (0, 0, 0.007),
+	"carrot": (0, 0, 0.032),
+	"fish": (0.0, 0, 0.055),
+	"marshmallow_jar": (0, 0, 0.1),
+	"service_bell": (0, 0, 0.05),
+	"padlock": (0, 0, 0.12),
+	"stool": (0, 0, 0.25),
+	"crate": (0, 0, 0.25),
+}
+
+
+def with_grip(name, fn):
+	def build():
+		fn()
+		if name in GRIPS:
+			g = L.bpy.data.objects.new("Grip", None)
+			g.location = GRIPS[name]
+			L.bpy.context.scene.collection.objects.link(g)
+	return build
+
+
 ITEMS = {
 	"stool": stool,
 	"fishing_rod": fishing_rod,
@@ -341,4 +383,4 @@ if __name__ == "__main__":
 	only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 	for name, fn in ITEMS.items():
 		if not only or name in only:
-			L.build("assets/props/%s.glb" % name, fn)
+			L.build("assets/props/%s.glb" % name, with_grip(name, fn))
