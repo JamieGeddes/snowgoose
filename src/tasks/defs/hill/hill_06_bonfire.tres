@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TaskDef" format=3]
+
+[ext_resource type="Script" path="res://src/tasks/task_def.gd" id="1_taskdef"]
+
+[resource]
+script = ExtResource("1_taskdef")
+id = &"hill_06_bonfire"
+level_id = &"hill"
+text = "Put out the bonfire with the bucket of snow"
+fact = &"bonfire_doused"
+match = {}
+count = 1
+hidden = false
+is_final = false

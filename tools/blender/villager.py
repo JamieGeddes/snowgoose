@@ -88,13 +88,15 @@ def spec(**kw) -> dict:
 		nose_colour=None,
 		hair=INK,
 		hair_style="short",    # short | bob | horseshoe | messy | bun
-		hat=None,              # None | baker_cap (colour is hat_colour)
+		hat=None,              # None | baker_cap | flat_cap | beret | bobble (colour is hat_colour)
 		hat_colour=SNOW,
+		hat_trim=None,         # band and bobble colour; defaults to a darker hat_colour
 		beard=False,
 		brow_size=1.0,
 		mouth="smile",         # smile | grin | none
 		coat=PLUM,
 		coat_felt=False,
+		sleeves=None,          # sleeve colour when it differs from the coat (body-warmers)
 		stripes=None,          # (colour, [(u0, u1), ...]) bands on the torso and sleeves
 		cuffs=None,
 		trousers=INK,
@@ -174,6 +176,44 @@ CHARACTERS = {
 		coat=ICE, stripes=(TEAL, [(0.40, 0.47), (0.56, 0.63), (0.72, 0.79)]),
 		trousers=PLUM, boots=TEAL, mittens=GOOSE_WHITE,
 		collar="funnel", hood=True, toggles=WOOD,
+	),
+
+	# Level 3, Sledging Hill. The sledger wears a separate bobble-hat item on head_top, so her
+	# hair is the close "short" cap.
+	"hire_keeper": spec(
+		name="hire_keeper", height=1.66, build=0.8, leg_ratio=0.47, arm_ratio=0.82, head_scale=1.02,
+		hem_drop=0.03, profile="barrel",
+		skin=SKIN_WARM, blush="#A8604F", nose=(1.2, 1.1, 1.1),
+		hair="#4A4450", hair_style="short", brow_size=1.5, mouth="smile",
+		hat="flat_cap", hat_colour=MUSTARD, hat_trim="#B88A2E",
+		coat=TEAL, sleeves=MUSTARD, cuffs="#B88A2E", trousers="#4A4450", boots=WOOD, mittens=WOOD,
+		collar="funnel", toggles=MUSTARD, pockets=True,
+	),
+	"sledger": spec(
+		name="sledger", height=1.60, build=0.12, leg_ratio=0.53, arm_ratio=0.88, head_scale=1.03,
+		hem_drop=0.02, profile="lanky",
+		skin=SKIN_MEDIUM, blush="#E0705F", nose=(0.85, 0.9, 0.9),
+		hair="#E0B45C", hair_style="short", brow_size=0.9, mouth="grin",
+		coat=BRICK, cuffs=SNOW, trousers=PINE, boots=SNOW, mittens=MUSTARD,
+		collar="roll", collar_colour=SNOW,
+	),
+	"sculptor": spec(
+		name="sculptor", height=1.84, build=0.0, leg_ratio=0.52, arm_ratio=0.94, head_scale=0.96,
+		hem_drop=0.24, profile="lanky",
+		skin=SKIN_DEEP, blush="#B9675A", nose=(0.9, 1.1, 1.0),
+		hair="#2E211D", hair_style="short", brow_size=1.0, mouth="smile",
+		hat="beret", hat_colour=MUSTARD, hat_trim="#B88A2E",
+		coat=PLUM, trousers=INK, boots="#4A4450", mittens=ICE,
+		collar="scarf", collar_colour=MUSTARD,
+	),
+	"fort_builder": spec(
+		name="fort_builder", height=1.44, build=1.0, leg_ratio=0.41, arm_ratio=0.78, head_scale=1.08,
+		hem_drop=0.14, profile="pear",
+		skin=SKIN_LIGHT, blush="#E58C7C", nose=(1.05, 1.0, 1.0), nose_colour="#E7957F",
+		hair="#7A3B2A", hair_style="short", brow_size=1.2, mouth="grin",
+		hat="bobble", hat_colour=BRICK, hat_trim=SNOW,
+		coat=PINE, cuffs=BRICK, trousers=SNOW_SHADOW, boots=BRICK, mittens=BRICK,
+		collar="funnel", hood=True, toggles=BRICK, pockets=True,
 	),
 }
 
@@ -557,6 +597,9 @@ def build_mesh(body: Body):
 	felt = lambda n, c: (n if "felt" in n else n + "_felt", c)  # noqa: E731
 	skin = ("skin", s["skin"])
 	coat = felt("coat", s["coat"]) if s["coat_felt"] else ("coat", s["coat"])
+	sleeve = coat
+	if s["sleeves"]:
+		sleeve = felt("sleeve", s["sleeves"]) if s["coat_felt"] else ("sleeve", s["sleeves"])
 	trousers = ("trousers", s["trousers"])
 	boots = ("boots", s["boots"])
 	mitten = felt("mitten", s["mittens"])
@@ -736,9 +779,9 @@ def build_mesh(body: Body):
 				for a, b in ((0.28, 0.36),):
 					if a <= t <= b:
 						return felt("stripe", _stripe[0])
-			return coat
+			return sleeve
 
-		limb(mb, sh, el, wr - d * 0.01, (ar * 1.04, ar, ar * 0.9), sleeve_mat if stripe else coat,
+		limb(mb, sh, el, wr - d * 0.01, (ar * 1.04, ar, ar * 0.9), sleeve_mat if stripe else sleeve,
 			 f"upper_arm_{side}", f"forearm_{side}", ring_param=bool(stripe))
 		# cuff
 		mb.sweep([wr - d * 0.045, wr - d * 0.005], ar * 1.06, ("cuff", cuff_col) if not s["coat_felt"] else felt("cuff", cuff_col),
@@ -961,6 +1004,43 @@ def build_head(mb, body, skin, hair, ink, white):
 		mb.sweep([(0, c.y, band_z), (0, c.y, band_z + 0.07)], [R.x * 1.04, R.x * 1.06], ("hat_band", shade(s["hat_colour"], 0.93)),
 				 H, seg=28, cap_rings=3, squash=(1.0, 0.95))
 		mb.blob((0, c.y, band_z + 0.15), (R.x * 1.12, R.y * 1.08, 0.12), hat, H, seg=28, rings=14)
+
+	if s["hat"] in ("flat_cap", "beret", "bobble"):
+		hat = ("hat", s["hat_colour"])
+		trim = ("hat_band", s["hat_trim"] or shade(s["hat_colour"], 0.85))
+
+		def dome(rx, ry, rz, under=0.15):
+			"""Rounded top with a shallow underside, so the hat stops at its rim."""
+			return lambda d: Vector((d.x * rx, d.y * ry, d.z * rz * (1.0 if d.z > 0 else under)))
+
+		def band(z, k, r):
+			pts = [(k * R.x * math.cos(a), c.y - 0.004 + k * R.y * math.sin(a), z)
+				   for a in (2 * math.pi * i / 28 for i in range(28))]
+			mb.sweep(pts, r, trim, H, seg=10, closed=True, squash=(1.0, 1.25))
+
+		if s["hat"] == "bobble":
+			band_z = c.z + R.z * 0.60
+			band(band_z, 0.99, 0.03)
+			mb.blob((0, c.y - 0.004, band_z + 0.02), R, hat, H, seg=28, rings=16,
+					shape=dome(R.x * 1.02, R.y * 1.04, R.z * 0.66))
+			mb.blob((0, c.y - 0.004, band_z + 0.02 + R.z * 0.66 + 0.035), (0.058, 0.058, 0.055),
+					("bobble_felt", trim[1]), H, seg=18, rings=12)
+		elif s["hat"] == "beret":
+			band(c.z + R.z * 0.60, 0.90, 0.016)
+			tilt = Matrix.Rotation(math.radians(10), 3, "Y") @ Matrix.Rotation(math.radians(6), 3, "X")
+			bc = Vector((0.018, c.y - 0.012, c.z + R.z * 0.86))
+			mb.blob(bc, R, hat, H, rot=tilt, seg=28, rings=16,
+					shape=dome(R.x * 1.26, R.y * 1.22, R.z * 0.32, under=0.75))
+			mb.sweep([bc + tilt @ Vector((0, 0, R.z * 0.30)), bc + tilt @ Vector((0, 0, R.z * 0.30 + 0.022))],
+					 0.011, trim, H, seg=8, cap_rings=3)
+		else:  # flat_cap
+			tilt = Matrix.Rotation(math.radians(8), 3, "X")
+			cc = Vector((0, c.y + 0.012, c.z + R.z * 0.60))
+			mb.blob(cc, R, hat, H, rot=tilt, seg=28, rings=16,
+					shape=dome(R.x * 1.10, R.y * 1.16, R.z * 0.54))
+			# short peak over the brow
+			mb.blob(cc + tilt @ Vector((0, R.y * 1.08, -0.012)), (R.x * 0.66, 0.075, 0.016), trim, H,
+					rot=tilt @ Matrix.Rotation(math.radians(-8), 3, "X"), seg=18, rings=8)
 
 	if s["beard"]:
 		beard = hair
