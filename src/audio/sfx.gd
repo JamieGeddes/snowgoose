@@ -14,7 +14,9 @@ const POOL_3D := 18
 const POOL_UI := 4
 const VOICE_PITCH := [0.74, 0.84, 0.94, 1.06, 1.18, 1.3, 1.42]
 ## Known villagers get hand-picked voices; anyone else is hashed into VOICE_PITCH.
-const NPC_PITCH := {&"fisher": 0.78, &"skater": 1.28}
+## The pond's hut_keeper hashes to 0.94, so the baker sits a little below it.
+const NPC_PITCH := {&"fisher": 0.78, &"skater": 1.28, &"baker": 0.88, &"greengrocer": 0.72,
+	&"knitter": 1.2, &"shopper": 1.08}
 ## Music intensity per villager state.
 const STATE_INTENSITY := {&"chasing": 1.0, &"shooing": 0.6, &"searching": 0.35, &"noticing": 0.2,
 	&"retrieving": 0.3, &"returning": 0.2}
@@ -379,11 +381,22 @@ func _on_fact(fact_name: StringName, data: Dictionary) -> void:
 			play(&"pickup", _pos_of(item), 0.0 if by_goose else -5.0, _item_pitch(item))
 		&"item_dropped":
 			var item := _find_item(data.get("item", ""))
-			play(&"drop", _pos_of(item), -1.0, _item_pitch(item))
+			if str(data.get("item", "")) == "baking_tray":
+				play(&"tray_clatter", _pos_of(item), 0.0, randf_range(0.96, 1.05), 6.0)
+			else:
+				play(&"drop", _pos_of(item), -1.0, _item_pitch(item))
 		&"interacted":
 			var target := str(data.get("target", ""))
 			var at: Variant = _pos_of(_find_interactable(target))
-			if target.contains("bell"):
+			if target == "chalkboard":
+				play(&"chalk_rub", at, -2.0, randf_range(0.96, 1.05), 4.0)
+			elif target == "market_bell":
+				play(&"bell", at, 2.0, 0.62, 16.0)
+			elif target == "hill_latch":
+				play(&"latch", at, 0.0, randf_range(0.96, 1.04), 5.0)
+				get_tree().create_timer(0.35, true, false, true).timeout.connect(
+					func() -> void: play(&"gate", at, 0.0, randf_range(0.95, 1.05)))
+			elif target.contains("bell"):
 				play(&"bell", at, -2.0, 1.0, 6.0)
 			elif target.contains("radio"):
 				play(&"radio", at, -2.0, 0.9 + 0.05 * float(posmod(hash(str(data.get("state", ""))), 5)), 5.0)
@@ -393,6 +406,9 @@ func _on_fact(fact_name: StringName, data: Dictionary) -> void:
 				play(&"gate", at, 0.0, randf_range(0.95, 1.05))
 			else:
 				play(&"knock", at, -2.0)
+		&"pyramid_toppled":
+			var at: Variant = _pos_of(_find_zone(&"greengrocer_stall"))
+			play(&"cabbage_tumble", at, 0.0, randf_range(0.96, 1.04), 5.0)
 		&"npc_state":
 			_on_npc_state(StringName(str(data.get("npc", ""))), StringName(str(data.get("state", ""))))
 		&"goose_in_zone":
@@ -482,6 +498,13 @@ func _find_item(item_id: Variant) -> Node3D:
 func _find_interactable(target: String) -> Node3D:
 	for n in get_tree().get_nodes_in_group(&"interactable"):
 		if str(n.get(&"target_id")) == target:
+			return n as Node3D
+	return null
+
+
+func _find_zone(zone_id: StringName) -> Node3D:
+	for n in get_tree().get_nodes_in_group(&"zone"):
+		if StringName(str(n.get(&"zone_id"))) == zone_id:
 			return n as Node3D
 	return null
 
