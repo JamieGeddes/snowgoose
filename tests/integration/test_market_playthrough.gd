@@ -142,7 +142,7 @@ func test_full_playthrough() -> void:
 	assert_true(TaskManager.is_level_complete(&"market"))
 	await d.wait_seconds(3.0)
 	var leaf := level.world.get_node("Gates/HillGateLeaf") as Node3D
-	assert_gt(leaf.rotation.y, deg_to_rad(85.0), "gate swung fully open")
+	assert_lt(leaf.rotation.y, deg_to_rad(-140.0), "gate swung fully open, into the market")
 	d.release_all()
 
 

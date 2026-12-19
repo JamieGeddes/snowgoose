@@ -35,8 +35,11 @@ const TRAIL_STEP := 0.25
 const TRAIL_MAX := 240
 const WOOL_COLOUR := Color("#95629A")
 const LATCH_OPEN := deg_to_rad(72.0)
-const GATE_AJAR := deg_to_rad(80.0)
-const GATE_OPEN := deg_to_rad(88.0)
+## The leaf swings into the market (negative yaw) and comes to rest folded back towards the
+## inside of the wall, face on to the square, so the open gate reads from across the market.
+## Swung outwards it hid edge-on behind the arch pier.
+const GATE_AJAR := deg_to_rad(-72.0)
+const GATE_OPEN := deg_to_rad(-150.0)
 
 ## Baker routine steps (indices into her routine) and what happens on entering them.
 enum Bake { LOAD, CARRY_OUT, UNLOAD, SERVE, TAKE_BACK, CARRY_BACK, PUT_BACK, RESTOCK }
