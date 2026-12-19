@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://src/shaders/ice.gdshader" id="1_i2f7w"]
+
+[resource]
+resource_name = "ice"
+render_priority = 0
+shader = ExtResource("1_i2f7w")
+shader_parameter/shadow_tint = Color(0.82, 0.9, 1, 1)
+shader_parameter/shadow_fill = 0.72
+shader_parameter/band_softness = null
+shader_parameter/terminator = null
+shader_parameter/half_band_at = null
+shader_parameter/half_band_level = null
+shader_parameter/rim_amount = 0.0
+shader_parameter/rim_width = null
+shader_parameter/specular_amount = 0.6
+shader_parameter/specular_size = 0.25
+shader_parameter/ice_color = null
+shader_parameter/deep_color = null
+shader_parameter/frost_color = null
+shader_parameter/scratch_color = null
+shader_parameter/pond_centre = Vector3(0, 0, -2)
+shader_parameter/pond_radii = Vector2(14.56, 11.2)
+shader_parameter/lap_centre = Vector3(-3.5, 0, 0)
+shader_parameter/lap_radii = Vector2(6.5, 5)
+shader_parameter/lap_width = null
+shader_parameter/roughness_base = null
