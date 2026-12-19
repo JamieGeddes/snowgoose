@@ -72,6 +72,7 @@ func _physics_process(_delta: float) -> void:
 			Events.emit_fact(&"item_in_zone", {item = item.item_id, zone = zone_id})
 			if consumes_items:
 				item.consume()
+				Events.emit_fact(&"item_consumed", {item = item.item_id, zone = zone_id})
 				_items.erase(item)
 
 

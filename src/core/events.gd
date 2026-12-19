@@ -14,6 +14,8 @@ extends Node
 ##   npc_state        {npc, state}          e.g. state = "fallen", "chasing", "startled"
 ##   interacted       {target, by}          bells, signs, radios...
 ##   honk_heard       {npc}
+##   goose_flapped    {}                    the goose starts a flap (sound/feel hook)
+##   item_consumed    {item, zone}          a consuming zone (the fishing hole) swallowed an item
 signal fact(name: StringName, data: Dictionary)
 
 signal honked(position: Vector3, loudness: float)

@@ -51,7 +51,6 @@ var _step_dist := 0.0
 var _step_foot := 0
 var _air_time := 0.0
 var _was_on_floor := true
-var _last_flapping := 0.0
 var _ice_by_fact := false
 var _ice_zones: Array[Node] = []
 var _npc_levels: Dictionary = {}   # npc id -> intensity
@@ -320,13 +319,6 @@ func _observe_goose(delta: float) -> void:
 	var running := bool(_goose.get(&"is_running"))
 	var pos := _goose.global_position
 
-	# flap: Goose.flap() resets its private _flapping timer to 0.8; detect the jump upwards.
-	var flapping: Variant = _goose.get(&"_flapping")
-	if flapping is float:
-		if float(flapping) > _last_flapping + 0.2:
-			play(&"flap", pos + Vector3(0, 0.5, 0), -2.0, randf_range(0.95, 1.06))
-		_last_flapping = float(flapping)
-
 	if not on_floor:
 		_air_time += delta
 		_was_on_floor = false
@@ -376,6 +368,11 @@ func _on_honked(pos: Vector3, loudness: float) -> void:
 
 func _on_fact(fact_name: StringName, data: Dictionary) -> void:
 	match fact_name:
+		&"goose_flapped":
+			if is_instance_valid(_goose):
+				play(&"flap", _goose.global_position + Vector3(0, 0.5, 0), -2.0, randf_range(0.95, 1.06))
+		&"item_consumed":
+			play(&"plop", _pos_of(_find_item(data.get("item", ""))), 0.0, randf_range(0.9, 1.1), 5.0)
 		&"item_picked_up":
 			var item := _find_item(data.get("item", ""))
 			var by_goose := str(data.get("by", "")) == "goose"
@@ -468,12 +465,7 @@ func _stinger(sound: StringName, db: float, length: float) -> void:
 
 
 func _on_node_added(node: Node) -> void:
-	if node is RigidBody3D and node.has_signal(&"consumed"):
-		var item := node as Node3D
-		node.connect(&"consumed", func() -> void:
-			if is_instance_valid(item):
-				play(&"plop", item.global_position, 0.0, randf_range(0.9, 1.1), 5.0))
-	elif node.has_method(&"contains_goose"):
+	if node.has_method(&"contains_goose"):
 		_ice_zones.clear()
 
 

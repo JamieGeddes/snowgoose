@@ -228,6 +228,7 @@ func honk() -> void:
 
 func flap() -> void:
 	_fire(&"flap")
+	Events.emit_fact(&"goose_flapped", {})
 	_flapping = 0.8
 	if is_on_floor():
 		velocity.y = flap_hop
@@ -395,8 +396,8 @@ func _update_look(delta: float) -> void:
 
 
 func _update_beak() -> void:
-	if _head_bone < 0:
-		return
+	if _head_bone < 0 or not is_inside_tree():
+		return  # the skeleton can still update while the level is being freed
 	beak.global_transform = _skeleton.global_transform * _skeleton.get_bone_global_pose(_head_bone) * _beak_offset
 
 
