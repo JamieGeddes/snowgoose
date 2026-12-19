@@ -40,7 +40,9 @@ warm wood #B9774A, brick red #C4553F, mustard #E3B341, plum #7A4B7A, lamp glow #
 - `src/items/` carriable items, interactables, zones
 - `src/tasks/` task definitions (Resources), TaskManager, save
 - `src/art/`, `src/shaders/` toon shader, outline, environment, snow
-- `src/levels/<nn_name>/` level scenes and level-specific scripts
+- `src/levels/<nn_name>/` level scenes and level-specific scripts; every level script extends
+  `LevelBase` (`src/levels/level_base.gd`, subclass contract in its header). Level order, scene
+  paths and travel live in `LevelFlow` (`src/core/level_flow.gd`) and the `Game` autoload.
 - `src/ui/` HUD, to-do list, menus
 
 ## Scene contracts
