@@ -1,0 +1,99 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="SystemFont" id="font"]
+font_names = PackedStringArray("Nunito", "Quicksand", "Arial Rounded MT Bold", "SF Pro Rounded", "Varela Round", "Helvetica Neue", "Arial")
+font_weight = 700
+subpixel_positioning = 0
+
+[sub_resource type="StyleBoxFlat" id="btn_normal"]
+content_margin_left = 36.0
+content_margin_top = 14.0
+content_margin_right = 36.0
+content_margin_bottom = 14.0
+bg_color = Color(0.984, 0.953, 0.863, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 8
+border_color = Color(0.149, 0.133, 0.169, 1)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+
+[sub_resource type="StyleBoxFlat" id="btn_focus"]
+content_margin_left = 36.0
+content_margin_top = 14.0
+content_margin_right = 36.0
+content_margin_bottom = 14.0
+bg_color = Color(0.89, 0.702, 0.255, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 8
+border_color = Color(0.149, 0.133, 0.169, 1)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+shadow_color = Color(1, 0.851, 0.541, 0.6)
+shadow_size = 14
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 40.0
+content_margin_top = 32.0
+content_margin_right = 40.0
+content_margin_bottom = 32.0
+bg_color = Color(0.957, 0.969, 0.984, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.149, 0.133, 0.169, 1)
+corner_radius_top_left = 36
+corner_radius_top_right = 36
+corner_radius_bottom_right = 36
+corner_radius_bottom_left = 36
+shadow_color = Color(0, 0, 0, 0.3)
+shadow_size = 24
+shadow_offset = Vector2(0, 10)
+
+[sub_resource type="StyleBoxFlat" id="slider"]
+content_margin_top = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.788, 0.839, 0.918, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="slider_fill"]
+content_margin_top = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.298, 0.604, 0.247, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[resource]
+default_font = SubResource("font")
+default_font_size = 40
+Button/colors/font_color = Color(0.149, 0.133, 0.169, 1)
+Button/colors/font_focus_color = Color(0.149, 0.133, 0.169, 1)
+Button/colors/font_hover_color = Color(0.149, 0.133, 0.169, 1)
+Button/colors/font_pressed_color = Color(0.149, 0.133, 0.169, 1)
+Button/font_sizes/font_size = 44
+Button/styles/focus = SubResource("btn_focus")
+Button/styles/hover = SubResource("btn_normal")
+Button/styles/normal = SubResource("btn_normal")
+Button/styles/pressed = SubResource("btn_focus")
+CheckButton/styles/focus = SubResource("empty")
+HSlider/styles/grabber_area = SubResource("slider_fill")
+HSlider/styles/grabber_area_highlight = SubResource("slider_fill")
+HSlider/styles/slider = SubResource("slider")
+Label/colors/font_color = Color(0.149, 0.133, 0.169, 1)
+Label/font_sizes/font_size = 40
+PanelContainer/styles/panel = SubResource("panel")

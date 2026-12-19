@@ -1,0 +1,105 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://src/art/winter_environment.gd" id="1_env"]
+[ext_resource type="Shader" path="res://src/shaders/sky.gdshader" id="2_sky"]
+[ext_resource type="Shader" path="res://src/shaders/snowflake.gdshader" id="3_flake"]
+
+[sub_resource type="FastNoiseLite" id="Noise_clouds"]
+noise_type = 1
+frequency = 0.012
+fractal_octaves = 4
+fractal_gain = 0.45
+
+[sub_resource type="NoiseTexture2D" id="Tex_clouds"]
+width = 512
+height = 512
+seamless = true
+noise = SubResource("Noise_clouds")
+
+[sub_resource type="ShaderMaterial" id="Mat_sky"]
+shader = ExtResource("2_sky")
+shader_parameter/cloud_noise = SubResource("Tex_clouds")
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("Mat_sky")
+radiance_size = 2
+
+[sub_resource type="Environment" id="Env_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.8, 0.95, 1)
+ambient_light_energy = 0.45
+reflected_light_source = 2
+tonemap_mode = 0
+tonemap_exposure = 1.0
+ssao_enabled = false
+ssao_radius = 0.8
+ssao_intensity = 1.4
+ssao_power = 1.6
+ssao_detail = 0.3
+ssao_light_affect = 0.0
+ssao_ao_channel_affect = 0.0
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.84, 0.9, 0.97, 1)
+fog_light_energy = 1.0
+fog_sun_scatter = 0.1
+fog_density = 0.55
+fog_sky_affect = 0.0
+fog_depth_curve = 1.4
+fog_depth_begin = 18.0
+fog_depth_end = 130.0
+adjustment_enabled = true
+adjustment_saturation = 1.06
+
+[sub_resource type="ParticleProcessMaterial" id="Proc_snow"]
+emission_shape = 3
+emission_box_extents = Vector3(22, 6, 22)
+direction = Vector3(0, -1, 0)
+spread = 12.0
+initial_velocity_min = 0.7
+initial_velocity_max = 1.2
+gravity = Vector3(0.12, -0.05, 0.04)
+scale_min = 0.55
+scale_max = 1.35
+
+[sub_resource type="ShaderMaterial" id="Mat_flake"]
+render_priority = 0
+shader = ExtResource("3_flake")
+
+[sub_resource type="QuadMesh" id="Quad_flake"]
+material = SubResource("Mat_flake")
+size = Vector2(0.07, 0.07)
+
+[node name="WinterEnvironment" type="Node3D"]
+script = ExtResource("1_env")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_1")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.79863554, 0.28253502, -0.53137106, 0, 0.88294756, 0.46947157, 0.601815, -0.3749367, 0.7051533, 0, 30, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 0.8
+light_angular_distance = 0.0
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+shadow_blur = 1.0
+directional_shadow_mode = 1
+directional_shadow_split_1 = 0.18
+directional_shadow_blend_splits = true
+directional_shadow_fade_start = 0.85
+directional_shadow_max_distance = 45.0
+
+[node name="Snowfall" type="GPUParticles3D" parent="."]
+amount = 2600
+lifetime = 13.0
+preprocess = 13.0
+fixed_fps = 30
+local_coords = false
+visibility_aabb = AABB(-40, -30, -40, 80, 50, 80)
+process_material = SubResource("Proc_snow")
+draw_pass_1 = SubResource("Quad_flake")
+cast_shadow = 0

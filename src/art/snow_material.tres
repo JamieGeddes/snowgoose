@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://src/shaders/snow.gdshader" id="1"]
+
+[resource]
+resource_name = "snow_ground"
+shader = ExtResource("1")
+shader_parameter/shadow_tint = Color(0.82, 0.9, 1, 1)
+shader_parameter/shadow_fill = 0.72
+shader_parameter/rim_amount = 0.0
+shader_parameter/path_color = Color(0.77, 0.81, 0.89, 1)

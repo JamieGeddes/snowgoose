@@ -1,0 +1,307 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/npc/npc_sandbox.gd" id="1_sandbox"]
+[ext_resource type="Script" path="res://src/npc/villager.gd" id="2_villager"]
+[ext_resource type="Script" path="res://src/npc/routine_step.gd" id="3_step"]
+[ext_resource type="Script" path="res://src/items/item.gd" id="4_item"]
+[ext_resource type="Script" path="res://src/items/zone.gd" id="5_zone"]
+[ext_resource type="Script" path="res://src/items/interactable.gd" id="6_inter"]
+[ext_resource type="Script" path="res://src/items/toggle_interactable.gd" id="7_toggle"]
+[ext_resource type="Script" path="res://src/npc/sandbox_goose.gd" id="8_goose"]
+
+[sub_resource type="StandardMaterial3D" id="snow_mat"]
+albedo_color = Color(0.956, 0.968, 0.984, 1)
+
+[sub_resource type="StandardMaterial3D" id="wall_mat"]
+albedo_color = Color(0.725, 0.467, 0.29, 1)
+
+[sub_resource type="StandardMaterial3D" id="goose_mat"]
+albedo_color = Color(0.984, 0.98, 0.96, 1)
+
+[sub_resource type="BoxShape3D" id="ground_shape"]
+size = Vector3(40, 1, 40)
+
+[sub_resource type="BoxMesh" id="ground_mesh"]
+size = Vector3(40, 1, 40)
+material = SubResource("snow_mat")
+
+[sub_resource type="BoxShape3D" id="wall_shape"]
+size = Vector3(4, 2, 0.3)
+
+[sub_resource type="BoxMesh" id="wall_mesh"]
+size = Vector3(4, 2, 0.3)
+material = SubResource("wall_mat")
+
+[sub_resource type="BoxShape3D" id="nest_shape"]
+size = Vector3(3, 2, 3)
+
+[sub_resource type="BoxShape3D" id="spot_shape"]
+size = Vector3(6, 3, 6)
+
+[sub_resource type="BoxShape3D" id="hole_shape"]
+size = Vector3(1.2, 1.5, 1.2)
+
+[sub_resource type="SphereShape3D" id="inter_shape"]
+radius = 0.6
+
+[sub_resource type="CapsuleShape3D" id="goose_shape"]
+radius = 0.3
+height = 0.9
+
+[sub_resource type="CapsuleMesh" id="goose_mesh"]
+radius = 0.3
+height = 0.9
+material = SubResource("goose_mat")
+
+[sub_resource type="CylinderMesh" id="hole_mesh"]
+top_radius = 0.5
+bottom_radius = 0.5
+height = 0.02
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.749, 0.89, 0.961, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.8, 0.85, 0.9, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("3_step")
+action = 3
+target = NodePath("../Markers/Stool")
+duration = 10.0
+
+[sub_resource type="Resource" id="f2"]
+script = ExtResource("3_step")
+action = 0
+target = NodePath("../Markers/Woodpile")
+
+[sub_resource type="Resource" id="f3"]
+script = ExtResource("3_step")
+action = 1
+target = NodePath("../Markers/Woodpile")
+duration = 3.0
+animation = &"look_around"
+
+[sub_resource type="Resource" id="f4"]
+script = ExtResource("3_step")
+action = 2
+target = NodePath("../Radio")
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3_step")
+action = 0
+target = NodePath("../Markers/Lap1")
+speed = 4.5
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("3_step")
+action = 0
+target = NodePath("../Markers/Lap2")
+speed = 4.5
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("3_step")
+action = 0
+target = NodePath("../Markers/Lap3")
+speed = 4.5
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("3_step")
+action = 0
+target = NodePath("../Markers/Lap4")
+speed = 4.5
+
+[node name="NpcSandbox" type="Node3D"]
+script = ExtResource("1_sandbox")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 22, 14)
+current = true
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+
+[node name="Ground" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Ground"]
+shape = SubResource("ground_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/Ground"]
+mesh = SubResource("ground_mesh")
+
+[node name="Wall" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1, 0)
+collision_layer = 33
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NavigationRegion3D/Wall"]
+shape = SubResource("wall_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/Wall"]
+mesh = SubResource("wall_mesh")
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="Stool" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
+
+[node name="Woodpile" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -2)
+
+[node name="Lap1" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 4)
+
+[node name="Lap2" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 4)
+
+[node name="Lap3" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 10)
+
+[node name="Lap4" type="Marker3D" parent="Markers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 10)
+
+[node name="Fisher" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
+script = ExtResource("2_villager")
+npc_id = &"fisher"
+routine = Array[ExtResource("3_step")]([SubResource("f1"), SubResource("f2"), SubResource("f3"), SubResource("f4")])
+protected_zones = Array[StringName]([&"fisher_spot"])
+responds_to = Array[StringName]([&"bell"])
+show_debug_label = true
+
+[node name="Skater" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 4)
+script = ExtResource("2_villager")
+npc_id = &"skater"
+routine = Array[ExtResource("3_step")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+can_fall = true
+move_animation = &"skate"
+placeholder_colour = Color(0.169, 0.435, 0.541, 1)
+show_debug_label = true
+
+[node name="Fish" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.2, -6.5)
+script = ExtResource("4_item")
+item_id = &"fish"
+owner_npc = &"fisher"
+
+[node name="Flask" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.2, -6.5)
+script = ExtResource("4_item")
+item_id = &"flask"
+owner_npc = &"fisher"
+
+[node name="FlatCap" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -6)
+script = ExtResource("4_item")
+item_id = &"flat_cap"
+owner_npc = &"fisher"
+worn_by_npc = &"fisher"
+
+[node name="Earmuffs" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 2, 4)
+script = ExtResource("4_item")
+item_id = &"earmuffs"
+owner_npc = &"skater"
+worn_by_npc = &"skater"
+
+[node name="Bucket" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.3, -7.5)
+script = ExtResource("4_item")
+item_id = &"bucket"
+owner_npc = &"fisher"
+weight = 1
+mass = 6.0
+
+[node name="Carrot" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.2, 6)
+script = ExtResource("4_item")
+item_id = &"carrot"
+
+[node name="Nest" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 12)
+script = ExtResource("5_zone")
+zone_id = &"nest"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Nest"]
+shape = SubResource("nest_shape")
+
+[node name="FisherSpot" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -6)
+script = ExtResource("5_zone")
+zone_id = &"fisher_spot"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FisherSpot"]
+shape = SubResource("spot_shape")
+
+[node name="FishingHole" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.5, -3)
+script = ExtResource("5_zone")
+zone_id = &"fishing_hole"
+consumes_items = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FishingHole"]
+shape = SubResource("hole_shape")
+
+[node name="Snowman" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.5, 8)
+script = ExtResource("5_zone")
+zone_id = &"snowman"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Snowman"]
+shape = SubResource("nest_shape")
+
+[node name="HoleMesh" type="MeshInstance3D" parent="FishingHole"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.48, 0)
+mesh = SubResource("hole_mesh")
+
+[node name="Radio" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.6, -4)
+script = ExtResource("7_toggle")
+target_id = &"radio"
+prompt = "Change station"
+states = PackedStringArray("folk", "news", "jazz")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Radio"]
+shape = SubResource("inter_shape")
+
+[node name="HutSign" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.6, 2)
+script = ExtResource("7_toggle")
+target_id = &"hut_sign"
+prompt = "Flip sign"
+states = PackedStringArray("open", "closed")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HutSign"]
+shape = SubResource("inter_shape")
+
+[node name="Bell" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.6, 0)
+script = ExtResource("6_inter")
+target_id = &"bell"
+prompt = "Ring bell"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Bell"]
+shape = SubResource("inter_shape")
+
+[node name="Goose" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 9)
+script = ExtResource("8_goose")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Goose"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("goose_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Goose"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("goose_mesh")
+
+[node name="Beak" type="Node3D" parent="Goose"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, -0.35)

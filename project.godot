@@ -1,0 +1,44 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Goose 2"
+; One-line switch: res://src/ui/title.tscn (title) or res://src/levels/01_pond/pond_level.tscn (straight into the level).
+run/main_scene="res://src/ui/title.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[autoload]
+
+Events="*res://src/core/events.gd"
+InputSetup="*res://src/core/input_setup.gd"
+DevCapture="*res://src/core/dev_capture.gd"
+Sfx="*res://src/audio/sfx.gd"
+TaskManager="*res://src/tasks/task_manager.gd"
+Settings="*res://src/core/settings.gd"
+Game="*res://src/core/game.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gut/plugin.cfg")
+
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="goose"
+3d_physics/layer_3="npc"
+3d_physics/layer_4="item"
+3d_physics/layer_5="zone"
+3d_physics/layer_6="vision_blocker"
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=0
+anti_aliasing/quality/screen_space_aa=1

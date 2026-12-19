@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TaskDef" format=3]
+
+[ext_resource type="Script" path="res://src/tasks/task_def.gd" id="1_taskdef"]
+
+[resource]
+script = ExtResource("1_taskdef")
+id = &"pond_01_on_ice"
+level_id = &"pond"
+text = "Get onto the ice"
+fact = &"goose_in_zone"
+match = {"zone": "pond_ice"}
+count = 1
+hidden = false
+is_final = false
