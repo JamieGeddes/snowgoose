@@ -44,6 +44,17 @@ func test_resume_requires_travel_again() -> void:
 	assert_eq(r.step_time, 0.0)
 
 
+func test_continue_step_keeps_time() -> void:
+	var r := RoutineRunner.new([_step(RoutineStep.Action.ANIMATE, "Counter", 5.0)] as Array[RoutineStep])
+	r.arrived = true
+	r.tick(3.0)
+	r.continue_step()
+	assert_true(r.needs_travel(), "walks back if it moved")
+	assert_eq(r.step_time, 3.0, "time already spent still counts")
+	r.arrived = true
+	assert_true(r.tick(2.5), "finishes on the original schedule")
+
+
 func test_empty_routine_is_safe() -> void:
 	var r := RoutineRunner.new()
 	assert_false(r.tick(1.0))

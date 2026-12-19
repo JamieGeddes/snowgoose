@@ -691,7 +691,7 @@ func _build_villagers() -> void:
 	var bc := spot("BakerCart")
 	var bv := _villager(&"baker", "baker", bc.global_position, bc.rotation.y, baker,
 		{walk = 1.0, run = 2.6, carry = 0.9, extra = {responds_to = [&"market_bell"], protected_zones = [&"bakery_stall"],
-			startle_radius = 2.6}})
+			startle_radius = 2.6, keep_step_after_notice = true}})
 	bv.brain.respond_max_time = 30.0
 
 	# Greengrocer: weighs veg, tidies the cabbages, rewrites the board and fetches stock from
@@ -708,7 +708,8 @@ func _build_villagers() -> void:
 	]
 	var gc := spot("GrocerCounter")
 	var gv := _villager(&"greengrocer", "greengrocer", gc.global_position, gc.rotation.y, grocer,
-		{walk = 0.95, run = 2.5, extra = {protected_zones = [&"scales", &"grocer_stall"], responds_to = [&"chalkboard"]}})
+		{walk = 0.95, run = 2.5, extra = {protected_zones = [&"scales", &"grocer_stall"], responds_to = [&"chalkboard"],
+			keep_step_after_notice = true}})
 	# The shortest way out from behind her counter shaves the stall's back post, and she
 	# walked into it and stuck there: paths through the middle of the navmesh keep her clear.
 	gv.nav.path_postprocessing = NavigationPathQueryParameters3D.PATH_POSTPROCESSING_EDGECENTERED
@@ -723,7 +724,8 @@ func _build_villagers() -> void:
 		_step(A.ANIMATE, S + "KnitStretch", 3.0, &"look_around"),
 	]
 	var ks := spot("KnitSit")
-	var kv := _villager(&"knitter", "knitter", ks.global_position, ks.rotation.y, knit, {walk = 0.6, run = 1.5})
+	var kv := _villager(&"knitter", "knitter", ks.global_position, ks.rotation.y, knit, {walk = 0.6, run = 1.5,
+		extra = {keep_step_after_notice = true}})
 	kv.perception.sight_range = 24.0
 	kv.perception.fov_degrees = 100.0
 	kv.brain.chase_lose_time = 5.0
@@ -742,7 +744,8 @@ func _build_villagers() -> void:
 		_step(A.ANIMATE, S + "BrowseKnit", 9.0, &"idle"),
 	]
 	var sf := spot("BrowseFountain")
-	var sv := _villager(&"shopper", "shopper", sf.global_position, sf.rotation.y, shop, {walk = 1.25, run = 3.4})
+	var sv := _villager(&"shopper", "shopper", sf.global_position, sf.rotation.y, shop, {walk = 1.25, run = 3.4,
+		extra = {keep_step_after_notice = true}})
 	sv.brain.chase_max_time = 4.5
 	sv.brain.chase_lose_time = 2.0
 	sv.brain.chase_rest_time = 12.0
