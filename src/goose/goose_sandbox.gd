@@ -3,7 +3,7 @@ extends Node3D
 ##   --view=front|side|three|back|threeback   fixed close-up shot camera around the goose
 ##   --view-dist=1.7 --view-height=0.45       shot camera distance and look-at height
 ##   --anim=walk --anim-time=0.3              freeze the model on one animation frame
-##   --sim=walk|run|sneak|turn|honk|flap|grab|orbit|key   drive the goose with simulated input
+##   --sim=walk|run|sneak|turn|honk|flap|grab|orbit|key|cap_sit_behind|cap_sit_side|cap_stand   drive the goose with simulated input
 ##   --view-at=80                              create the shot camera at this physics frame
 ##   --debug-cam=1 / --debug-items=1            print camera distance / item and beak positions
 ##   --goose-yaw=30                           initial goose facing in degrees
@@ -15,6 +15,7 @@ var _sim := ""
 var _frame := 0
 var _view_at := -1
 var _opts := {}
+var _beak_peak := -INF
 
 
 func _ready() -> void:
@@ -23,6 +24,7 @@ func _ready() -> void:
 		if arg.begins_with("--") and arg.contains("="):
 			var kv := arg.trim_prefix("--").split("=", true, 1)
 			opts[kv[0]] = kv[1]
+	_setup_villagers.call_deferred()
 	if opts.has("goose-yaw"):
 		goose.rotation.y = deg_to_rad(float(opts["goose-yaw"]))
 		game_camera.snap_behind()
@@ -40,6 +42,19 @@ func _ready() -> void:
 		_shot_camera(opts["view"], float(opts.get("view-dist", "1.7")), float(opts.get("view-height", "0.45")))
 
 
+## Stand-in villagers: play their pose and put their cap on their Head attachment.
+func _setup_villagers() -> void:
+	for v_name in ["SeatedFisher", "StandingFisher"]:
+		var v := get_node(v_name) as Node3D
+		var ap := v.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var anim_name: String = v.get_meta("sandbox_anim")
+		ap.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+		ap.play(anim_name)
+		var head := v.find_child("Head", true, false) as Node3D
+		var cap := get_node(v_name + "Cap")
+		cap.call(&"wear", v, head)
+
+
 func _shot_camera(view: String, dist: float, h: float) -> void:
 	var angles := {"front": 0.0, "three": 40.0, "side": 90.0, "back": 180.0, "threeback": 140.0}
 	var a := deg_to_rad(float(angles.get(view, 0.0))) + goose.rotation.y
@@ -55,7 +70,14 @@ func _shot_camera(view: String, dist: float, h: float) -> void:
 
 func _physics_process(_delta: float) -> void:
 	_frame += 1
+	if _opts.has("debug-items"):
+		_beak_peak = maxf(_beak_peak, goose.beak.global_position.y)
 	if _frame % 20 == 0 and _opts.has("debug-items"):
+		for cap_name in ["SeatedFisherCap", "StandingFisherCap"]:
+			var cap := find_child(cap_name, true, false) as Node3D
+			if cap:
+				print(_frame, " ", cap_name, " y=%.3f" % cap.global_position.y, " parent=", cap.get_parent().name)
+		print(_frame, " beak peak y=%.3f" % _beak_peak)
 		print(_frame, " apple ", $Apple.global_position if has_node("Apple") else "reparented", " beak ", goose.beak.global_position,
 			" held ", goose.held_item)
 	if _frame == 60 and _opts.has("debug-cam"):
@@ -94,6 +116,15 @@ func _physics_process(_delta: float) -> void:
 				Input.action_release(&"move_back")
 			_tap(&"grab", 10)
 			_tap(&"grab", 90)
+		"cap_sit_behind":
+			_place(Vector3(3.0, 0.0, 2.55), 0.0)
+			_tap(&"grab", 30)
+		"cap_sit_side":
+			_place(Vector3(3.55, 0.0, 1.75), PI * 0.5)
+			_tap(&"grab", 30)
+		"cap_stand":
+			_place(Vector3(-3.0, 0.0, 2.45), 0.0)
+			_tap(&"grab", 30)
 		"grab":
 			Input.action_press(&"move_forward", 0.5) if _frame < 22 else Input.action_release(&"move_forward")
 			_tap(&"grab", 45)
@@ -104,3 +135,10 @@ func _tap(action: StringName, at: int) -> void:
 		Input.action_press(action)
 	elif _frame == at + 2:
 		Input.action_release(action)
+
+
+func _place(pos: Vector3, yaw: float) -> void:
+	if _frame == 1:
+		goose.global_position = pos
+		goose.rotation.y = yaw
+		game_camera.snap_behind()

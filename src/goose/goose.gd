@@ -13,8 +13,9 @@ const UPPER_BONES: Array[StringName] = [&"neck_1", &"neck_2", &"neck_3", &"neck_
 const GRAB_EXTRA_BONES: Array[StringName] = [&"body"]
 ## Where the beak holds things, in the head bone's rest space (Godot axes, metres).
 const BEAK_HOLD_POINT := Vector3(0.0, 0.615, -0.20)
-## Seconds into the grab animation when the beak reaches the ground.
+## Seconds into the grab animations when the beak closes on the target.
 const GRAB_CONTACT_TIME := 0.22
+const GRAB_HIGH_CONTACT_TIME := 0.36
 
 @export_group("Movement")
 @export var walk_speed := 1.7
@@ -31,7 +32,13 @@ const GRAB_CONTACT_TIME := 0.22
 @export var push_radius := 0.24
 
 @export_group("Actions")
+## Horizontal reach of the beak, measured from a point just in front of the chest.
 @export var beak_reach := 0.6
+## Highest an item can be (above the goose's feet) and still be snatched. A seated
+## villager's cap (head_top about 1.31 m) is in reach; a standing adult's (1.60 m+) is not.
+@export var max_reach_height := 1.38
+## Targets higher than this (above the feet) use the hop-and-stretch grab_high animation.
+@export var high_grab_height := 0.5
 @export var interact_reach := 0.95
 @export var look_radius := 2.6
 @export var honk_cooldown := 0.35
@@ -216,9 +223,10 @@ func grab_or_drop() -> void:
 		_busy_timer = 0.3
 		return
 	var target := _target
-	_fire(&"grab")
-	_busy_timer = 0.45
-	await get_tree().create_timer(GRAB_CONTACT_TIME).timeout
+	var high := target.global_position.y - global_position.y > high_grab_height
+	_fire(&"grab_high" if high else &"grab")
+	_busy_timer = 0.8 if high else 0.45
+	await get_tree().create_timer(GRAB_HIGH_CONTACT_TIME if high else GRAB_CONTACT_TIME).timeout
 	if not is_instance_valid(target):
 		return
 	if target.is_in_group(&"item") and target.has_method(&"pick_up"):
@@ -266,7 +274,10 @@ func _update_target() -> void:
 			var item := node as Node3D
 			if item == null or not item.is_visible_in_tree() or item.get(&"is_consumed") == true:
 				continue
-			var d := origin.distance_to(item.global_position)
+			var rise := item.global_position.y - global_position.y
+			if rise > max_reach_height or rise < -0.4:
+				continue
+			var d := _flat_distance(origin, item.global_position)
 			if d < beak_reach and d < best_d:
 				best_d = d
 				best = item
@@ -293,6 +304,10 @@ func _update_target() -> void:
 		var p: Variant = best.get(&"prompt") if &"prompt" in best else null
 		text = str(p) if p != null and str(p) != "" else "Use"
 	_set_prompt(text)
+
+
+func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func _set_prompt(text: String) -> void:
@@ -376,14 +391,15 @@ func _setup_animation() -> void:
 	bt.connect_node(&"speed", 0, &"loco")
 
 	var prev: StringName = &"speed"
-	for shot in [&"honk", &"flap", &"grab"]:
+	for shot in [&"honk", &"flap", &"grab", &"grab_high"]:
 		var a := AnimationNodeAnimation.new()
 		a.animation = shot
 		bt.add_node(StringName("%s_anim" % shot), a)
 		var os := AnimationNodeOneShot.new()
 		os.fadein_time = 0.08
 		os.fadeout_time = 0.18
-		os.filter_enabled = true
+		# grab_high is a whole-body hop, the rest only drive the upper body
+		os.filter_enabled = shot != &"grab_high"
 		var bones := UPPER_BONES.duplicate()
 		if shot == &"grab":
 			bones.append_array(GRAB_EXTRA_BONES)

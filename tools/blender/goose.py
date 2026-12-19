@@ -736,6 +736,33 @@ def anim_grab(t: float) -> Pose:
 	return p
 
 
+def anim_grab_high(t: float) -> Pose:
+	"""Snatch something above head height: crouch, hop, stretch the neck right up, bite, land."""
+	p = Pose()
+	up = keys(t, [(0, 0), (0.16, -0.35), (0.40, 1), (0.60, 1), (0.84, 0), (1, 0)])
+	hop = keys(t, [(0, 0), (0.18, 0), (0.40, 1), (0.58, 1), (0.80, 0), (1, 0)])
+	crouch = keys(t, [(0, 0), (0.16, 1), (0.30, 0), (0.80, 0), (0.88, 0.6), (1, 0)])
+	open_ = keys(t, [(0, 0), (0.28, 0), (0.38, 1), (0.48, 1), (0.54, 0), (1, 0)])
+	p.set("root", loc=(0, 0, 0.24 * hop - 0.02 * crouch))
+	p.set("body", pitch=0.06 * max(0.0, up) - 0.12 * crouch)
+	# cartoon stretch: each neck joint slides up its parent, so the neck gets longer
+	reach = max(0.0, up)
+	for n in NECKS[1:]:
+		p.set(n, pitch=-0.04 * reach, loc=(0, 0, 0.06 * reach))
+	p.set("neck_1", pitch=-0.08 * reach - 0.25 * crouch)
+	p.set("head", pitch=0.85 * reach + 0.2 * crouch, loc=(0, 0, 0.06 * reach))
+	p.set("jaw", pitch=-0.8 * open_)
+	beat = math.sin(t * TAU * 4.0)
+	for side, sx in (("L", -1), ("R", 1)):
+		p.set("wing_" + side, roll=-sx * (0.9 * hop + 0.35 * beat * hop), yaw=sx * 0.9 * hop)
+		p.set("foot_" + side, pitch=-0.6 * hop)
+		p.set("leg_" + side, pitch=(0.1 if side == "L" else -0.1) * hop)
+		p.set("scarf_" + side, pitch=-0.2 * hop + 0.3 * crouch)
+	p.set("tail", pitch=-0.2 * hop, yaw=0.25 * math.sin(t * TAU * 3) * hop)
+	p.set("hat_pom", pitch=0.4 * crouch - 0.3 * hop)
+	return p
+
+
 # name, frames, loops, pose function
 ANIMS = [
 	("idle", 96, True, anim_idle),
@@ -746,6 +773,7 @@ ANIMS = [
 	("honk", 20, False, anim_honk),
 	("flap", 28, False, anim_flap),
 	("grab", 16, False, anim_grab),
+	("grab_high", 24, False, anim_grab_high),
 ]
 
 
