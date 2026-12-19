@@ -255,7 +255,8 @@ func _deliver_to_snowman(id: StringName) -> bool:
 		return false
 	var spot := _m(&"SnowmanSpot")
 	var to_pond := (Vector3(0, 0, -2) - spot).normalized()
-	await d.go_to(spot + to_pond * 1.0, {run = true, tolerance = 0.3, timeout = 60.0})
+	# Well inside the 1.3 m zone: stopping at the edge of a looser tolerance drops the item outside it.
+	await d.go_to(spot + to_pond * 0.9, {run = true, tolerance = 0.2, timeout = 60.0})
 	if not _holding(id).call():
 		return false
 	await d.drop()
