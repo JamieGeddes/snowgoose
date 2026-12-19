@@ -108,7 +108,7 @@ Tasks:
 4. Knock the head off the snow bear
 5. Shut the hire keeper in his shed
 6. Put out the bonfire with the bucket of snow
-7. Fill the lost property box (the sledger's hat, the sculptor's trowel, the fort builder's flask)
+7. Fill the lost property box: a hat, a trowel, a flask (the sledger's, the sculptor's, the fort builder's)
 Final: Send the toboggan down the run and through the station gate
 
 Props to model: hire shed and door, toboggan, sledge rack, snow fort wall section, fort flag, snowball pile,

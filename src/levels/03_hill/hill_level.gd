@@ -366,6 +366,8 @@ func _build_base_things() -> void:
 	_toboggan.drag_max_speed = 2.4
 	_toboggan.home_tolerance = 2.0
 	_round_runners(_toboggan, 1.9, 0.15)
+	# Dragged up the run it must not jam against the sledger's sledge parked on the start line.
+	_toboggan.add_collision_exception_with(_sledge)
 
 	_door = world.get_node("Gates/ShedDoor") as Node3D
 	_door_shape = _door.get_node("Body/Shape") as CollisionShape3D
@@ -693,6 +695,10 @@ func _build_villagers() -> void:
 	kv.nav.path_postprocessing = NavigationPathQueryParameters3D.PATH_POSTPROCESSING_EDGECENTERED
 	kv.brain.chase_max_time = 12.0
 	kv.brain.chase_rest_time = 10.0
+	# His things can end up the length of the hill away. With the default times he set off
+	# after them, gave up within sight of the shed and started again, for ever.
+	kv.brain.search_time = 70.0
+	kv.brain.retrieve_max_time = 60.0
 
 	# Sledger: gets her breath back at the top, sledges down the run, tows the sledge back up.
 	var ride: Array[RoutineStep] = []

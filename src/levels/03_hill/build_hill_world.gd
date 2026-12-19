@@ -33,7 +33,9 @@ const SHED_YAW := 0.0
 const DOOR_HINGE := Vector3(0.4, 0.0, 1.15)
 const DOOR_OPEN_YAW := -100.0
 const RACK := Vector3(-9.4, 0.0, 12.3)
-const TOBOGGAN := Vector3(-9.4, 0.0, 14.0)
+## West of the rack, prow uphill, with nothing between it and the slope: parked in front of the
+## rack it jammed against it as soon as a goose hauled it towards the hill.
+const TOBOGGAN := Vector3(-11.5, 0.0, 13.4)
 const BONFIRE := Vector3(6.0, 0.0, 15.0)
 const LOST_BOX := Vector3(-2.3, 0.0, 15.0)
 const LOST_BOX_YAW := -15.0
@@ -441,11 +443,6 @@ func _build_clutter() -> void:
 		var p: Vector2 = crates[i][0]
 		_inst(c, PROPS + "crate.glb", "Crate%d" % i, _g(p.x, p.y), crates[i][1])
 		placed.append(p)
-	# Spare sledges propped about: dressing, and something to duck behind.
-	var sledges := [[Vector2(-11.6, 12.5), 80.0], [Vector2(17.0, 19.6), 15.0]]
-	for i in sledges.size():
-		var p: Vector2 = sledges[i][0]
-		_solid(c, "sledge", "SpareSledge%d" % i, _g(p.x, p.y, 0.02), sledges[i][1], 0.1)
 
 
 func _build_lamps() -> void:
@@ -627,7 +624,7 @@ func _build_markers() -> void:
 	_marker("Shed", SHED, SHED_YAW)
 	_marker("ShedDoor", _local(SHED, SHED_YAW, DOOR_HINGE), SHED_YAW)
 	_marker("Rack", RACK)
-	_marker("TobogganPark", TOBOGGAN, 0.0)
+	_marker("TobogganPark", TOBOGGAN, 90.0)
 	_marker("Bucket", BUCKET)
 	_marker("Bonfire", BONFIRE)
 	_marker("LostBox", LOST_BOX, LOST_BOX_YAW)
