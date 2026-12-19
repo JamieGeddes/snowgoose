@@ -85,6 +85,15 @@ func save_progress() -> void:
 	SaveGame.write(tracker.to_save_dict(), save_path)
 
 
+## Opens `level_id` (dev runs and tests that start a later level on fresh progress).
+func unlock_level(level_id: StringName) -> void:
+	if tracker.unlock(level_id):
+		tracker.dirty = false
+		if autosave:
+			save_progress()
+		progress_changed.emit()
+
+
 ## Wipes progress and the save file. Pond is unlocked again.
 func reset_progress() -> void:
 	tracker.reset()

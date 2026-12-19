@@ -82,6 +82,16 @@ func is_level_complete(level_id: StringName) -> bool:
 	return true
 
 
+## Opens a level without completing the one before (dev runs and tests that start mid-game).
+## Returns true if it was locked.
+func unlock(level_id: StringName) -> bool:
+	if level_id == &"" or level_id in _unlocked or not level_id in level_order:
+		return false
+	_unlocked.append(level_id)
+	dirty = true
+	return true
+
+
 func unlocked_levels() -> Array[StringName]:
 	return _unlocked.duplicate()
 
