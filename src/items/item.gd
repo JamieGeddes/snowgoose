@@ -45,6 +45,8 @@ var is_consumed := false
 
 var _level_parent: Node
 var _still_time := 0.0
+var _grip: Variant = null
+var _grip_cached := false
 
 
 func _ready() -> void:
@@ -84,6 +86,8 @@ func pick_up(new_holder: Node3D) -> void:
 	holder_id = by
 	if weight == Weight.LIGHT:
 		_attach_to(new_holder, 0)
+		if _held_by_villager(new_holder) and _grip_offset() != null:
+			transform = (_grip_offset() as Transform3D).affine_inverse()
 	else:
 		sleeping = false
 	picked_up.emit(by)
@@ -212,6 +216,34 @@ static func actor_id_of(node: Node) -> StringName:
 
 
 # --- Internals --------------------------------------------------------------------------
+
+static func _held_by_villager(node: Node) -> bool:
+	var n := node
+	while n != null:
+		if n.is_in_group(&"goose"):
+			return false
+		if n.is_in_group(&"villager"):
+			return true
+		n = n.get_parent()
+	return false
+
+
+## Transform of the optional `Grip` node (hand point, anywhere in the item's model)
+## relative to the item root, or null if the item has none. Cached on first use.
+func _grip_offset() -> Variant:
+	if not _grip_cached:
+		_grip_cached = true
+		var grip := find_child("Grip", true, false) as Node3D
+		if grip != null:
+			var t := Transform3D.IDENTITY
+			var n: Node = grip
+			while n != null and n != self:
+				if n is Node3D:
+					t = (n as Node3D).transform * t
+				n = n.get_parent()
+			_grip = t
+	return _grip
+
 
 func _attach_to(point: Node3D, layer: int) -> void:
 	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
