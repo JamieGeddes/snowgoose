@@ -214,7 +214,7 @@ static func actor_id_of(node: Node) -> StringName:
 # --- Internals --------------------------------------------------------------------------
 
 func _attach_to(point: Node3D, layer: int) -> void:
-	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 	freeze = true
 	collision_layer = layer
 	collision_mask = 0

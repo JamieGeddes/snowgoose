@@ -37,7 +37,7 @@ var can_fall := false
 var fall_speed := 3.0            ## m/s; moving at least this fast when startled or tripping = fall
 var startle_time := 1.0
 var fall_time := 2.5
-var get_up_time := 1.2
+var get_up_time := 1.3
 var search_time := 6.0
 var chase_lose_time := 3.0       ## seconds without seeing the goose before giving up the chase
 var chase_max_time := 20.0

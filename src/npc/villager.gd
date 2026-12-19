@@ -26,6 +26,8 @@ const GRAVITY := 9.8
 @export var responds_to: Array[StringName] = []
 @export var walk_speed := 1.6
 @export var run_speed := 3.6
+## Speed while carrying an item home.
+@export var carry_speed := 0.8
 @export var turn_speed := 8.0
 ## Skater: falls when startled while moving at fall_speed or when skating into a loose item.
 @export var can_fall := false
@@ -273,7 +275,7 @@ func _do_return(delta: float) -> void:
 		item.wear(self)
 		brain.notify_item_returned()
 		return
-	if _move_to(item.home_position(), walk_speed, 0.9, delta):
+	if _move_to(item.home_position(), carry_speed, 0.9, delta):
 		held_item = null
 		_disconnect_held(item)
 		item.return_home()
