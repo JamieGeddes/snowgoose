@@ -141,7 +141,7 @@ func _sense() -> VillagerSenses:
 		if item == held_item or item.is_at_home():
 			continue
 		if item.is_consumed:
-			if global_position.distance_to(item.home_position()) <= notice_missing_radius:
+			if _can_see_home_of(item):
 				s.missing_owned = item.item_id
 			continue
 		var loose := not item.is_held() and not item.is_worn()
@@ -150,8 +150,9 @@ func _sense() -> VillagerSenses:
 			if d < best_loose and perception.can_see_point(item.global_position + Vector3.UP * 0.1):
 				best_loose = d
 				s.visible_loose_owned = item.item_id
+		# Something worn is missed at once; anything else only once its empty spot is seen.
 		var my_worn := item.worn_by_npc == npc_id
-		if my_worn or global_position.distance_to(item.home_position()) <= notice_missing_radius:
+		if my_worn or _can_see_home_of(item):
 			s.missing_owned = item.item_id
 	if held_item != null and is_instance_valid(held_item):
 		s.holding = held_item.item_id
@@ -438,6 +439,13 @@ func _goose_in_protected_zone() -> bool:
 		if z is Zone and (z as Zone).zone_id in protected_zones and (z as Zone).contains_goose():
 			return true
 	return false
+
+
+## Close enough to the item's home, and looking at it, to notice it is not there.
+func _can_see_home_of(item: Item) -> bool:
+	var home := item.home_position()
+	return global_position.distance_to(home) <= notice_missing_radius \
+			and perception.can_see_point(home + Vector3.UP * 0.1)
 
 
 func _owned_item(item_id: StringName) -> Item:

@@ -41,6 +41,9 @@ var get_up_time := 1.3
 var search_time := 6.0
 var chase_lose_time := 3.0       ## seconds without seeing the goose before giving up the chase
 var chase_max_time := 20.0
+## After a chase runs out of time, ignore the goose carrying that item for this long
+## (an exhausted pursuer). 0 = chase again as soon as the goose is seen.
+var chase_rest_time := 0.0
 var shoo_calm_time := 1.0
 var shoo_max_time := 10.0
 var retrieve_max_time := 20.0
@@ -63,6 +66,7 @@ var _arrived_at := -1.0
 var _returned := false
 var _notice_blocked_until := 0.0
 var _given_up: Dictionary = {}  # item_id -> clock time
+var _chase_rest_until := 0.0
 
 
 func state_name() -> StringName:
@@ -150,7 +154,8 @@ func update(delta: float, s: VillagerSenses) -> void:
 ## Higher-priority reactions that can cut into the current state. Returns true if it switched.
 func _interrupt(s: VillagerSenses) -> bool:
 	var interruptible_by_item := state in [State.ROUTINE, State.NOTICE, State.SEARCH, State.SHOO, State.RESPOND]
-	if state != State.CHASE and state != State.RETURN_ITEM and s.sees_goose and s.goose_holding_owned != &"":
+	if state != State.CHASE and state != State.RETURN_ITEM and s.sees_goose and s.goose_holding_owned != &"" \
+			and _clock >= _chase_rest_until:
 		target_item = s.goose_holding_owned
 		_change_state(State.CHASE)
 		return true
@@ -182,7 +187,10 @@ func _update_chase(delta: float, s: VillagerSenses) -> void:
 			return
 	else:
 		_unseen_time += delta
-	if _unseen_time >= chase_lose_time or state_time >= chase_max_time:
+	if state_time >= chase_max_time:
+		_chase_rest_until = _clock + chase_rest_time
+		_change_state(State.SEARCH)
+	elif _unseen_time >= chase_lose_time:
 		_change_state(State.SEARCH)
 
 

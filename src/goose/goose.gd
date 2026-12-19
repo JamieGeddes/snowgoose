@@ -16,6 +16,10 @@ const BEAK_HOLD_POINT := Vector3(0.0, 0.615, -0.20)
 ## Seconds into the grab animations when the beak closes on the target.
 const GRAB_CONTACT_TIME := 0.22
 const GRAB_HIGH_CONTACT_TIME := 0.36
+## Goose ink outline width at 1080p (the world's shared outline is 3 px).
+const OUTLINE_PX := 4.5
+## Visual layer the goose's own meshes use, so its contact shadow does not land on itself.
+const GOOSE_VISUAL_LAYER := 1 << 1
 
 @export_group("Movement")
 @export var walk_speed := 1.7
@@ -75,6 +79,9 @@ var _action_timer := 0.0
 func _ready() -> void:
 	add_to_group(&"goose")
 	Toon.apply(model)
+	# White on white snow: a heavier outline and a soft contact shadow keep the goose readable.
+	Toon.set_outline_width(model, OUTLINE_PX)
+	_add_contact_shadow()
 	_anim_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_skeleton = model.find_child("Skeleton3D", true, false) as Skeleton3D
 	if _anim_player:
@@ -117,6 +124,30 @@ func _physics_process(delta: float) -> void:
 			flap()
 		if Input.is_action_just_pressed(&"grab"):
 			grab_or_drop()
+
+
+func _add_contact_shadow() -> void:
+	for n in model.find_children("*", "VisualInstance3D", true, false):
+		(n as VisualInstance3D).layers = GOOSE_VISUAL_LAYER
+	var grad := Gradient.new()
+	grad.set_color(0, Color(Toon.INK, 0.5))
+	grad.set_color(1, Color(Toon.INK, 0.0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.width = 64
+	tex.height = 64
+	var decal := Decal.new()
+	decal.name = "ContactShadow"
+	decal.texture_albedo = tex
+	decal.size = Vector3(0.62, 0.7, 0.75)
+	decal.position = Vector3(0.0, 0.1, -0.03)
+	decal.cull_mask = 0xFFFFF & ~GOOSE_VISUAL_LAYER
+	decal.upper_fade = 0.2
+	decal.lower_fade = 0.3
+	add_child(decal)
 
 
 # --------------------------------------------------------------------------- movement
@@ -231,10 +262,12 @@ func grab_or_drop() -> void:
 		return
 	if target.is_in_group(&"item") and target.has_method(&"pick_up"):
 		held_item = target
+		# Pick up first: snatching a worn or held item emits `released` for its previous
+		# holder, which must not be mistaken for the item leaving our own beak.
+		target.pick_up(beak)
 		# the item tells us if it leaves the beak for any other reason (snatched, consumed...)
 		if target.has_signal(&"released"):
 			target.connect(&"released", _on_held_released.bind(target), CONNECT_ONE_SHOT)
-		target.pick_up(beak)
 	elif target.has_method(&"interact"):
 		target.interact(&"goose")
 	_update_target()

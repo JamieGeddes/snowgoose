@@ -203,6 +203,19 @@ func consume() -> void:
 	consumed.emit()
 
 
+## Brings a consumed item back into play at home (worn again by its wearer if it has one),
+## so a level can never lose an item a task needs.
+func restore() -> void:
+	if not is_consumed:
+		return
+	is_consumed = false
+	visible = true
+	freeze = false
+	collision_layer = LAYER_ITEM
+	collision_mask = MASK_FREE
+	return_home()
+
+
 ## "goose" for the goose, the npc_id for a villager, otherwise the node name.
 static func actor_id_of(node: Node) -> StringName:
 	var n := node

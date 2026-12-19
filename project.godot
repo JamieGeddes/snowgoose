@@ -4,6 +4,8 @@ config_version=5
 [application]
 
 config/name="Goose 2"
+; One-line switch: res://src/ui/title.tscn (title) or res://src/levels/01_pond/pond_level.tscn (straight into the level).
+run/main_scene="res://src/ui/title.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
@@ -11,7 +13,10 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 Events="*res://src/core/events.gd"
 InputSetup="*res://src/core/input_setup.gd"
 DevCapture="*res://src/core/dev_capture.gd"
+Sfx="*res://src/audio/sfx.gd"
 TaskManager="*res://src/tasks/task_manager.gd"
+Settings="*res://src/core/settings.gd"
+Game="*res://src/core/game.gd"
 
 [display]
 
@@ -35,5 +40,5 @@ enabled=PackedStringArray("res://addons/gut/plugin.cfg")
 
 [rendering]
 
-anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/msaa_3d=0
 anti_aliasing/quality/screen_space_aa=1

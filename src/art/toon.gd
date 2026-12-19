@@ -48,6 +48,21 @@ static func make_material(color: Color, felt: bool = false, outline: bool = true
 	return m
 
 
+## Gives everything under `root` its own, heavier (or lighter) ink outline, leaving the shared
+## materials alone. Used for the goose so its white body reads against white snow.
+static func set_outline_width(root: Node, width_px: float) -> void:
+	var ink := outline_material().duplicate() as ShaderMaterial
+	ink.set_shader_parameter("width_px", width_px)
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.get_surface_override_material_count():
+			var m := mi.get_surface_override_material(i)
+			if m != null and m.next_pass == outline_material():
+				var own := m.duplicate() as Material
+				own.next_pass = ink
+				mi.set_surface_override_material(i, own)
+
+
 ## The shared ink outline material (tweak its `width_px` to restyle every outline).
 static func outline_material() -> ShaderMaterial:
 	if _outline == null:
