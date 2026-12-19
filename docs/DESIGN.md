@@ -81,3 +81,50 @@ As built (where the level differs from the plan above):
 - Picnic: food left by the bench is laid out on the seat. A spilt bun counts as well as one from the stall.
 - Final: lifting the latch swings the hill gate ajar; the sledge must be dragged into the space beyond the
   arch and let go. The gate then opens fully and leads on to the hill.
+
+## Level 3: Sledging Hill
+A snowy slope about 48 x 52 m, ringed by pines, climbing 7 m from the town wall at the bottom to a summit
+plateau. Goose arrives through the market arch at the south-east corner. The gate to the Railway Station is
+in the same wall at the south-west corner, at the foot of the sledge run, banked shut with drifted snow.
+
+Places: sledge-hire shed (hatch, counter and a door that shuts) with a rack and a long toboggan beside it;
+lost property box; bonfire ringed by log seats; the sledge run, a packed groove straight down the west side
+from a START banner to the station gate, marked with slalom flags; snow fort on a terrace half-way up, with a
+flag and a snowball pile; a snow bear being sculpted on a second terrace; cairn on the summit.
+
+People:
+- Hire keeper: serves at the hatch, waxes sledges at the rack, rummages in the back of the shed, tends the
+  bonfire. Owns the toboggan and the bucket of snow. Shoos the goose out of the shed.
+- Sledger: gets her breath back at the top, sledges down the run, tows the sledge back up. Wears a bobble hat.
+- Sculptor: works on the snow bear, steps back to admire it, fetches snow, warms up at the fire. Owns the
+  trowel and the bear's head.
+- Fort builder: packs snowballs, keeps lookout, patches the wall, goes down to the fire to thaw out. Owns the
+  flag and a flask. Shoos the goose out of the fort.
+
+Tasks:
+1. Honk from the top of the hill (by the cairn)
+2. Send the sledge down the hill without its rider (push it off the start line while she rests)
+3. Plant the snow fort's flag on the summit
+4. Knock the head off the snow bear
+5. Shut the hire keeper in his shed
+6. Put out the bonfire with the bucket of snow
+7. Fill the lost property box (the sledger's hat, the sculptor's trowel, the fort builder's flask)
+Final: Send the toboggan down the run and through the station gate
+
+Props to model: hire shed and door, toboggan, sledge rack, snow fort wall section, fort flag, snowball pile,
+snow bear body and head, bonfire and flames, log seat, lost property box, trowel, cairn, run banner, slalom
+flag, bucket of snow.
+
+As built:
+- A honk as the sledger rides past tips her off the sledge and knocks her hat off; otherwise it is out of
+  the goose's reach. She does not stop to stare at the goose while riding.
+- A pushed sledge slides to the bottom on its own; she runs down and tows it back.
+- The bear's head is a heavy ball: shoved off, it rolls away down the slope and the sculptor fetches it.
+- Shut in, the keeper rattles the door for about 16 seconds before forcing it. The goose can open it again.
+- The bucket empties onto the fire and refills once it is back by the shed; the keeper relights the fire
+  when his rounds next take him to it.
+- Things left by the lost property box are tucked inside. Their owners fetch them back, which does not undo
+  the task.
+- Final: the toboggan is the keeper's, so it has to be dragged the length of the hill and left behind the
+  START banner while he is out of the way (shut in, for instance). It then slides off by itself. Before the
+  final task is on the list it stops at the bottom; after, it bursts the station gate open.

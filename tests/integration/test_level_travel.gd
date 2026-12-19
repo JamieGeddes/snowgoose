@@ -1,10 +1,11 @@
 extends GutTest
-## Travel between the pond and the market: exits and arrival entries, with the real levels and
-## goose. Game itself never
+## Travel between the pond, the market and the hill: exits and arrival entries, with the real
+## levels and goose. Game itself never
 ## changes scene here: under GUT no level is the current scene, so travel requests are ignored.
 
 const LEVEL := "res://src/levels/01_pond/pond_level.tscn"
 const MARKET := "res://src/levels/02_market/market_level.tscn"
+const HILL := "res://src/levels/03_hill/hill_level.tscn"
 const SAVE := "user://test_level_travel_save.json"
 
 var _old_save_path: String
@@ -129,3 +130,56 @@ func test_market_hill_exit_only_once_gate_open() -> void:
 	level.goose.global_position = hill.global_position + Vector3(0, -0.8, 0)
 	await wait_physics_frames(10)
 	assert_eq(_requests.size(), 0, "no travel while the hill gate is shut")
+
+
+func test_market_hill_exit_target_is_a_real_hill_scene() -> void:
+	assert_true(Game.has_level_scene(&"hill"), "the hill has a scene")
+	assert_eq(Game.flow.scene_path(&"hill"), HILL)
+
+
+func test_hill_from_market_entry_is_inside_the_market_arch() -> void:
+	Game.arrival_entry = &"from_market"
+	var level := await _load(HILL)
+	assert_eq(level.entry, &"from_market")
+	var at := level.mpos(&"FromMarket")
+	assert_lt(Vector2(level.goose.global_position.x - at.x, level.goose.global_position.z - at.z).length(), 0.6,
+		"goose at FromMarket")
+	assert_lt(at.distance_to(level.mpos(&"MarketGate")), 3.5, "FromMarket is just inside the market arch")
+	# Facing up the hill (north, -Z), away from the arch.
+	assert_gt(level.goose.global_basis.z.z, 0.9)
+	await wait_physics_frames(30)
+	assert_eq(_requests.size(), 0, "arriving does not trip the exit")
+
+
+func test_hill_market_exit_returns_to_the_market() -> void:
+	Game.arrival_entry = &"from_market"
+	var level := await _load(HILL)
+	assert_eq(level.exits.size(), 2, "exit back to the market and the gated station exit")
+	assert_false(level.is_gate_open())
+	var d := GooseDriver.new(level.goose)
+	var target := level.mpos(&"MarketGate") + Vector3(0, 0, 3.0)
+	await d.go_to(target, {until = func() -> bool: return not _requests.is_empty(), timeout = 10.0})
+	d.release_all()
+	assert_eq(_requests.size(), 1, "walking out through the market arch asks to travel once")
+	if not _requests.is_empty():
+		assert_eq(_requests[0], [&"market", &"from_hill"])
+
+
+func test_hill_station_exit_only_once_gate_open() -> void:
+	var level := await _load(HILL)
+	var station: Area3D = null
+	for e in level.exits:
+		if e.name == "ExitToStation":
+			station = e
+	assert_not_null(station)
+	level.goose.global_position = station.global_position + Vector3(0, -0.8, 0)
+	await wait_physics_frames(10)
+	assert_eq(_requests.size(), 0, "no travel while the station gate is shut")
+	level.goose.global_position = level.mpos(&"FromStation")
+	await wait_physics_frames(5)
+	level.open_gate(true)
+	level.goose.global_position = station.global_position + Vector3(0, -0.8, 0)
+	await wait_physics_frames(10)
+	assert_eq(_requests.size(), 1, "the open gate leads on")
+	if not _requests.is_empty():
+		assert_eq(_requests[0], [&"station", &"from_hill"])
