@@ -23,7 +23,8 @@ This is an original game: do not copy levels, tasks, characters or art from Unti
   `--fixed-fps 60` makes simulated seconds run faster than real time).
 
 ## Physics layers
-1 world, 2 goose, 3 npc, 4 item, 5 zone (Area3D triggers), 6 vision_blocker.
+1 world, 2 goose, 3 npc, 4 item, 5 zone (Area3D triggers), 6 vision_blocker, 7 nav_only (colliders only
+the navmesh bake reads, e.g. a kerb round the square's dais; nothing collides with them).
 
 ## Groups
 `goose`, `villager`, `item`, `interactable`, `zone`.

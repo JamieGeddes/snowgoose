@@ -252,6 +252,43 @@ CHARACTERS = {
 		coat=MUSTARD, cuffs=TEAL, trousers=PINE, boots=WOOD, mittens=TEAL,
 		collar="scarf", collar_colour=TEAL, hood=False, toggles=WOOD, pockets=True,
 	),
+
+	# Level 5, Town Square Fete. The mayor's top hat is a separate item placed on head_top by the
+	# game, so he is bare-headed with a horseshoe of hair for it to sit on.
+	"mayor": spec(
+		name="mayor", height=1.72, build=1.0, leg_ratio=0.43, arm_ratio=0.78, head_scale=1.08,
+		hem_drop=0.16, profile="barrel",
+		skin=SKIN_LIGHT, blush="#E0705F", nose=(1.3, 1.2, 1.2), nose_colour="#E7957F",
+		hair="#B9B6B0", hair_style="horseshoe", brow_size=1.7, mouth="smile",
+		coat=PLUM, cuffs=MUSTARD, trousers=INK, boots=INK, mittens=GOOSE_WHITE,
+		collar="funnel", collar_colour=MUSTARD, toggles=MUSTARD,
+	),
+	"tuba_player": spec(
+		name="tuba_player", height=1.86, build=0.3, leg_ratio=0.52, arm_ratio=0.90, head_scale=0.98,
+		hem_drop=0.06, profile="lanky",
+		skin=SKIN_DEEP, blush="#B9675A", nose=(0.95, 1.0, 1.0),
+		hair="#2E211D", hair_style="short", brow_size=1.2, mouth="grin",
+		coat=BRICK, coat_felt=True, cuffs=MUSTARD,
+		stripes=(MUSTARD, [(0.50, 0.55), (0.60, 0.65), (0.70, 0.75)]),
+		trousers=INK, boots=INK, mittens=MUSTARD,
+		collar="funnel", collar_colour=MUSTARD, toggles=MUSTARD,
+	),
+	"cake_judge": spec(
+		name="cake_judge", height=1.74, build=0.0, leg_ratio=0.50, arm_ratio=0.90, head_scale=0.97,
+		hem_drop=0.14, profile="lanky",
+		skin=SKIN_LIGHT, blush="#EBA79A", nose=(0.8, 1.15, 1.0),
+		hair="#4A3A33", hair_style="bun", brow_size=0.7, mouth="none",
+		coat=PINE, cuffs=SNOW, trousers="#3A3340", boots=INK, mittens=SNOW,
+		collar="funnel", collar_colour=SNOW, toggles=SNOW,
+	),
+	"tombola_keeper": spec(
+		name="tombola_keeper", height=1.46, build=0.7, leg_ratio=0.42, arm_ratio=0.80, head_scale=1.07,
+		hem_drop=0.12, profile="pear",
+		skin=SKIN_WARM, blush="#A8604F", nose=(1.1, 0.95, 1.0),
+		hair="#C0622F", hair_style="messy", brow_size=1.1, mouth="grin",
+		coat=MUSTARD, trousers=TEAL, boots=BRICK, mittens=PLUM,
+		collar="scarf", collar_colour=BRICK, apron=SNOW, apron_pocket=PLUM,
+	),
 }
 
 

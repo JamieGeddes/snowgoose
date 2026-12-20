@@ -24,8 +24,9 @@ extends Node
 ## Levels ask to travel through Events.travel_requested (LevelBase.add_exit). Level order and
 ## scene paths live in LevelFlow (src/core/level_flow.gd).
 ## On Events.level_completed Game plays a short celebration, the level opens its gate, then
-## Game shows an end card (dismiss with grab/accept to keep playing): "To be continued" when the
-## next level has no scene yet, otherwise a pointer to the open gate.
+## Game shows an end card (dismiss with grab/accept to keep playing): "The End" after the last
+## level, "To be continued" when the next level has no scene yet, otherwise a pointer to the
+## open gate (see LevelFlow.end_card_lines).
 
 signal level_started(level_id: StringName)
 signal end_card_shown
@@ -217,15 +218,10 @@ func _show_end_card(level_id: StringName) -> void:
 	if ResourceLoader.exists(UI_THEME):
 		box.theme = load(UI_THEME)
 	_end_card.add_child(box)
-	var next := flow.next_level(level_id)
-	var next_name := LevelFlow.level_name(next) if next != &"" else ""
-	if flow.has_scene(next):
-		box.add_child(_label("The gate is open", 96, Color("#F4F7FB")))
-		box.add_child(_label("Through it to the %s" % next_name, 64, Color("#FFD98A")))
-	else:
-		box.add_child(_label("To be continued", 96, Color("#F4F7FB")))
-		if next_name != "":
-			box.add_child(_label(next_name, 64, Color("#FFD98A")))
+	var lines := flow.end_card_lines(level_id)
+	box.add_child(_label(lines[0], 96, Color("#F4F7FB")))
+	if lines[1] != "":
+		box.add_child(_label(lines[1], 64, Color("#FFD98A")))
 	box.add_child(_label("Press grab to keep honking about", 32, Color("#C9D6EA")))
 
 	var tw := create_tween().set_parallel()

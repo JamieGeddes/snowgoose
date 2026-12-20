@@ -66,6 +66,19 @@ func next_level(level_id: StringName) -> StringName:
 	return order[i + 1] if i >= 0 and i + 1 < order.size() else &""
 
 
+## The end card text for a completed level: [title, subtitle]; subtitle may be "".
+## "The End" for the last level, a pointer to the open gate when the next level has a
+## scene, otherwise "To be continued".
+func end_card_lines(level_id: StringName) -> Array[String]:
+	var next := next_level(level_id)
+	if next == &"" and order.has(level_id):
+		return ["The End", "The fête is open. Honk!"]
+	var next_name := level_name(next) if next != &"" else ""
+	if has_scene(next):
+		return ["The gate is open", "Through it to the %s" % next_name]
+	return ["To be continued", next_name]
+
+
 func previous_level(level_id: StringName) -> StringName:
 	var i := order.find(level_id)
 	return order[i - 1] if i > 0 else &""

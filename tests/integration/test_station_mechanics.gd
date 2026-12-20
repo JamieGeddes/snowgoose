@@ -247,10 +247,10 @@ func test_station_mechanics() -> void:
 	Events.travel_requested.disconnect(_on_travel)
 
 
-func test_station_is_playable_and_the_square_not_yet() -> void:
+func test_station_and_the_square_beyond_it_are_playable() -> void:
 	assert_true(Game.has_level_scene(&"station"), "the station has a scene")
 	assert_eq(Game.flow.scene_path(&"station"), LEVEL)
-	assert_false(Game.has_level_scene(&"square"), "the square is not built yet")
+	assert_true(Game.has_level_scene(&"square"), "the square beyond the crossing has a scene")
 
 
 ## The train leaves with a van task still to do: it backs in again after RETURN_DELAY, the

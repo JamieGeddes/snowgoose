@@ -29,6 +29,14 @@ func test_next_and_previous() -> void:
 	assert_eq(f.previous_level(&"nowhere"), &"")
 
 
+func test_end_card_lines() -> void:
+	var f := _flow(["res://m.tscn"])
+	assert_eq(f.end_card_lines(&"pond"), ["The gate is open", "Through it to the %s" % LevelFlow.level_name(&"market")])
+	assert_eq(f.end_card_lines(&"market")[0], "To be continued")
+	assert_eq(f.end_card_lines(&"square"), ["The End", "The fête is open. Honk!"])
+	assert_eq(f.end_card_lines(&"nowhere"), ["To be continued", ""])
+
+
 func test_scene_only_when_registered_and_present() -> void:
 	var f := _flow(["res://p.tscn"])
 	assert_true(f.has_scene(&"pond"))
@@ -78,13 +86,11 @@ func test_real_registry_has_pond() -> void:
 	assert_eq(f.resume_level(&"pond", [&"pond"]), &"pond")
 
 
-func test_real_registry_builds_up_to_the_station() -> void:
+func test_real_registry_has_every_level() -> void:
 	var f := LevelFlow.new()
-	for id: StringName in [&"pond", &"market", &"hill", &"station"]:
+	for id: StringName in LevelFlow.ORDER:
 		assert_true(f.has_scene(id), "%s has a scene" % id)
-	assert_false(f.has_scene(&"square"), "the square is the first level not built yet")
-	# Sent on to the square before it exists, Play resumes at the station.
-	assert_eq(f.resume_level(&"square", LevelFlow.ORDER), &"station")
+	assert_eq(f.resume_level(&"square", LevelFlow.ORDER), &"square")
 
 
 func test_pond_final_unlocks_market() -> void:
@@ -133,4 +139,4 @@ func test_real_registry_select_offers_every_built_level() -> void:
 	var rows := LevelFlow.new().select_entries(func(_id: StringName) -> bool: return false)
 	var playable := rows.filter(func(r: Dictionary) -> bool: return r.playable) \
 			.map(func(r: Dictionary) -> StringName: return r.id)
-	assert_eq(playable, [&"pond", &"market", &"hill", &"station"])
+	assert_eq(playable, [&"pond", &"market", &"hill", &"station", &"square"])

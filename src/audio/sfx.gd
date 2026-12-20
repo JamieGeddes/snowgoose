@@ -16,7 +16,8 @@ const VOICE_PITCH := [0.74, 0.84, 0.94, 1.06, 1.18, 1.3, 1.42]
 ## Known villagers get hand-picked voices; anyone else is hashed into VOICE_PITCH.
 ## The pond's hut_keeper hashes to 0.94, so the baker sits a little below it.
 const NPC_PITCH := {&"fisher": 0.78, &"skater": 1.28, &"baker": 0.88, &"greengrocer": 0.72,
-	&"knitter": 1.2, &"shopper": 1.08}
+	&"knitter": 1.2, &"shopper": 1.08, &"mayor": 0.66, &"tuba_player": 1.14, &"cake_judge": 1.36,
+	&"tombola_keeper": 0.99}
 ## Music intensity per villager state.
 const STATE_INTENSITY := {&"chasing": 1.0, &"shooing": 0.6, &"searching": 0.35, &"noticing": 0.2,
 	&"retrieving": 0.3, &"returning": 0.2}
@@ -413,6 +414,8 @@ func _on_fact(fact_name: StringName, data: Dictionary) -> void:
 				play(&"sign", at, 0.0)
 			elif target.contains("gate"):
 				play(&"gate", at, 0.0, randf_range(0.95, 1.05))
+			elif target.contains("switch"):
+				play(&"latch", at, -2.0, randf_range(1.2, 1.3), 5.0)
 			else:
 				play(&"knock", at, -2.0)
 		&"whistle_blown":
@@ -450,6 +453,17 @@ func _on_fact(fact_name: StringName, data: Dictionary) -> void:
 		&"signal_changed":
 			var at: Variant = _pos_of(_find_interactable("signal_lever"))
 			play(&"lever_clunk", at, 0.0, randf_range(0.96, 1.04), 6.0)
+		&"tuba_note":
+			var oom := str(data.get("note", "")) == "oom"
+			play(&"tuba_oom" if oom else &"tuba_pah", _pos_of(_find_villager(&"tuba_player")), -5.0 if oom else -7.0, 1.0, 6.0)
+		&"wrong_note":
+			play(&"tuba_wrong", _pos_of(_find_villager(&"tuba_player")), 2.0, randf_range(0.97, 1.03), 10.0)
+		&"tombola_spun":
+			play(&"tombola_rattle", _pos_of(_find_interactable("tombola_crank")), 0.0, randf_range(0.95, 1.05), 6.0)
+		&"ribbon_cut":
+			play(&"snip", _pos_of(_find_zone(&"ribbon")), 2.0, 1.0, 8.0)
+		&"firework":
+			play(&"firework", null, randf_range(-9.0, -5.0), randf_range(0.85, 1.15))
 		&"pyramid_toppled":
 			var at: Variant = _pos_of(_find_zone(&"greengrocer_stall"))
 			play(&"cabbage_tumble", at, 0.0, randf_range(0.96, 1.04), 5.0)

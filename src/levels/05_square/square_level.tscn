@@ -1,0 +1,15 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/levels/05_square/square_level.gd" id="1_level"]
+[ext_resource type="PackedScene" path="res://src/levels/05_square/square_world.tscn" id="2_world"]
+[ext_resource type="PackedScene" path="res://src/goose/goose.tscn" id="3_goose"]
+[ext_resource type="PackedScene" path="res://src/goose/goose_camera.tscn" id="4_cam"]
+
+[node name="SquareLevel" type="Node3D"]
+script = ExtResource("1_level")
+
+[node name="SquareWorld" parent="." instance=ExtResource("2_world")]
+
+[node name="Goose" parent="." instance=ExtResource("3_goose")]
+
+[node name="GooseCamera" parent="." instance=ExtResource("4_cam")]
