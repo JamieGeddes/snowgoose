@@ -105,7 +105,8 @@ func test_full_playthrough() -> void:
 	assert_eq(TaskManager.tasks_for_level(&"station").filter(func(t: Dictionary) -> bool: return t.done).size(), 0,
 		"fresh progress")
 
-	# The van tasks first: once the train has gone they wait for the next visit.
+	# The van tasks first, while the train stands at the platform (it would come back for them
+	# after leaving, but there is no need to wait for it; see test_station_mechanics).
 	# 1. Down the yard, up the east ramp and into the luggage van.
 	assert_true(await _attempts("stowaway", 3, _stow_away), "1: stowed away in the van")
 	# 5. Cancel the 4:15: the passenger storms off to the hatch, leaving her things.
@@ -125,6 +126,7 @@ func test_full_playthrough() -> void:
 	assert_true(await _attempts("newspaper", 4, _pack.bind(&"newspaper")), "newspaper packed")
 	assert_true(await _attempts("ticket", 5, _pack.bind(&"ticket")), "ticket packed")
 	assert_true(await d.wait_until(_done(&"station_07_packing"), 3.0), "7: the empty suitcase packed")
+	assert_true(await d.wait_until(func() -> bool: return level.get(&"case_shut"), 2.0), "the case shuts on them")
 	# 6. Pull the chain while he looks the engine over.
 	assert_true(await _attempts("shower", 4, _shower_master), "6: station master showered")
 	assert_false(TaskManager.is_task_complete(&"station_08_final_departure"), "the final is still to do")

@@ -418,18 +418,32 @@ func _on_fact(fact_name: StringName, data: Dictionary) -> void:
 		&"whistle_blown":
 			play(&"pea_whistle", _pos_of(_goose), 0.0, randf_range(0.97, 1.04), 8.0)
 		&"train_tooted":
-			var at: Variant = _pos_of(_find_zone(&"train_track"))
-			play(&"train_toot", at, 1.0, randf_range(0.98, 1.02), 14.0)
+			play(&"train_toot", _engine_pos(), 1.0, randf_range(0.98, 1.02), 14.0)
 		&"train_departed":
-			var at: Variant = _pos_of(_find_zone(&"train_track"))
-			play(&"train_depart", at, 1.0, 1.0, 14.0)
+			play(&"train_depart", _engine_pos(), 1.0, 1.0, 14.0)
+			# Chuffs quickening as it pulls away, each from wherever the engine has got to.
 			var t := 0.7
 			var gap := 0.5
 			for k in 5:
 				get_tree().create_timer(t, true, false, true).timeout.connect(
-					func() -> void: play(&"chuff", at, -2.0 + k, randf_range(0.95, 1.05), 12.0))
+					func() -> void: play(&"chuff", _engine_pos(), -2.0 + k, randf_range(0.95, 1.05), 12.0))
 				t += gap
 				gap *= 0.72
+		&"train_returning":
+			# Backing in from the tunnel: chuffs slowing as it nears the platform.
+			var t := 0.4
+			var gap := 0.45
+			for k in 8:
+				get_tree().create_timer(t, true, false, true).timeout.connect(
+					func() -> void: play(&"chuff", _engine_pos(), 1.0 - k * 0.6, randf_range(0.9, 0.98), 12.0))
+				t += gap
+				gap *= 1.25
+		&"train_arrived":
+			# Stopped: a short toot and a sigh of steam.
+			var at: Variant = _engine_pos()
+			play(&"train_toot", at, -2.0, 0.92, 14.0)
+			get_tree().create_timer(0.5, true, false, true).timeout.connect(
+				func() -> void: play(&"chuff", _engine_pos(), -5.0, 0.8, 10.0))
 		&"master_soaked":
 			var at: Variant = _pos_of(_find_villager(&"station_master"))
 			play(&"splash", at, 0.0, randf_range(0.95, 1.05), 6.0)
@@ -544,6 +558,11 @@ func _find_villager(npc: StringName) -> Node3D:
 		if StringName(str(n.get(&"npc_id"))) == npc:
 			return n as Node3D
 	return null
+
+
+## Where the train's engine is now: the level's `train_track` zone rides on it.
+func _engine_pos() -> Variant:
+	return _pos_of(_find_zone(&"train_track"))
 
 
 func _pos_of(n: Node3D) -> Variant:

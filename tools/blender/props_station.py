@@ -1563,15 +1563,11 @@ def suitcase_blue():
 SUITCASE_OPEN_FLOOR = 0.04
 
 
-def suitcase_open():
-	"""Larger case lying open on the ground: base tray outer 0.8 (x) x 0.53 (y) x 0.16 high, walls 0.05 thick,
-	empty plum-lined tray inside 0.7 x 0.43 with its floor at 0.04. The lid is hinged on the back (+Y) edge
-	at 0.16 and stands open about 105 degrees, held by two straps. Origin at the centre of the tray on the
-	ground."""
+def _suitcase_open_base():
+	"""The open case's tray (everything but the lid, its stays and its hinge)."""
 	body = L.mat("case_body", "wood")
 	trim = L.mat("case_trim", "wood_dark")
 	lining_m = L.mat("lining", "plum")
-	pocket = L.mat("pocket", "#6C4170")
 	brass = L.mat("brass")
 	W, D, Hh, T = 0.8, 0.53, 0.16, 0.05
 	F = SUITCASE_OPEN_FLOOR
@@ -1593,7 +1589,17 @@ def suitcase_open():
 			bevel=0.006))
 	parts.append(L.torus("handle", 0.07, 0.018, (0, -hd, 0.07), trim, rot=(0, 0, 180), arc=180, major_segs=16,
 		minor_segs=8))
-	# Lid, built closed (lining facing down) then swung open about the hinge.
+	return parts
+
+
+def _suitcase_open_lid():
+	"""The open case's lid, built closed (lining facing down) on top of the tray."""
+	body = L.mat("case_body", "wood")
+	trim = L.mat("case_trim", "wood_dark")
+	lining_m = L.mat("lining", "plum")
+	pocket = L.mat("pocket", "#6C4170")
+	W, D, Hh, T = 0.8, 0.53, 0.16, 0.05
+	hw, hd = W / 2, D / 2
 	LT = 0.08
 	lid = [bx("lid", -hw, hw, -hd, hd, Hh, Hh + LT, body, bevel=0.015),
 		bx("lidlining", -hw + T, hw - T, -hd + T, hd - T, Hh - 0.002, Hh + 0.004, lining_m, bevel=0.0),
@@ -1605,6 +1611,20 @@ def suitcase_open():
 	for k, x in enumerate((-0.2, 0.2)):
 		lid.append(bx("lidstrap%d" % k, x - 0.025, x + 0.025, -hd - 0.006, hd + 0.006, Hh + LT - 0.01, Hh + LT + 0.006, trim,
 			bevel=0.005))
+	return lid
+
+
+def suitcase_open():
+	"""Larger case lying open on the ground: base tray outer 0.8 (x) x 0.53 (y) x 0.16 high, walls 0.05 thick,
+	empty plum-lined tray inside 0.7 x 0.43 with its floor at 0.04. The lid is hinged on the back (+Y) edge
+	at 0.16 and stands open about 105 degrees, held by two straps. Origin at the centre of the tray on the
+	ground."""
+	trim = L.mat("case_trim", "wood_dark")
+	brass = L.mat("brass")
+	hw, hd, Hh = 0.4, 0.265, 0.16
+	parts = _suitcase_open_base()
+	# Lid, built closed (lining facing down) then swung open about the hinge.
+	lid = _suitcase_open_lid()
 	xform(lid, rot_about((0, hd, Hh), "X", -105))
 	parts += lid
 	for s in (-1, 1):
@@ -1615,6 +1635,26 @@ def suitcase_open():
 	parts.append(cx("hinge", 0.012, -hw + 0.08, hw - 0.08, hd + 0.005, Hh, brass, verts=8, bevel=0.0))
 	clamp_ground(parts)
 	L.join("suitcase_open", parts)
+
+
+def suitcase_tray():
+	"""suitcase_open without its lid and stays, for a level that shuts the case: the same tray, origin at its
+	centre on the ground, with the brass hinge along the back (+Y, Godot -Z) edge at 0.16. Pair with
+	suitcase_lid at Godot (0, 0.16, -0.265)."""
+	brass = L.mat("brass")
+	parts = _suitcase_open_base()
+	parts.append(cx("hinge", 0.012, -0.32, 0.32, 0.27, 0.16, brass, verts=8, bevel=0.0))
+	clamp_ground(parts)
+	L.join("suitcase_tray", parts)
+
+
+def suitcase_lid():
+	"""The open case's lid on its own, built shut, with its origin on the hinge line (the tray's back top
+	edge). Place it at tray-local Godot (0, 0.16, -0.265): rotation 0 is shut; turning it -105 degrees about
+	Godot X swings it open to stand as on suitcase_open."""
+	lid = _suitcase_open_lid()
+	xform(lid, Matrix.Translation((0, -0.265, -0.16)))
+	L.join("suitcase_lid", lid)
 
 
 # ---------------------------------------------------------------- small items
@@ -1858,6 +1898,8 @@ BUILDERS = {
 	"suitcase": suitcase,
 	"suitcase_blue": suitcase_blue,
 	"suitcase_open": suitcase_open,
+	"suitcase_tray": suitcase_tray,
+	"suitcase_lid": suitcase_lid,
 	"newspaper": newspaper,
 	"sandwich": sandwich,
 	"ticket": ticket,

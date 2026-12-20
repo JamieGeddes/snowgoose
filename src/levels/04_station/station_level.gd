@@ -6,7 +6,8 @@ extends LevelBase
 ##
 ## Ids (shared with the task defs in src/tasks/defs/station):
 ##   zones: van (inside the luggage van; the porter shoos), open_suitcase (the empty case by the
-##          bench), counter (the ticket hatch and the clerk's booth; the clerk shoos)
+##          bench), counter (the ticket hatch and the clerk's booth; the clerk shoos), train_track
+##          (rides on the engine's funnel, detects nothing: where Sfx places the train's sounds)
 ##   items: whistle (station master's, on the lectern), ticket (clerk's, on the hatch counter),
 ##          suitcase (passenger's, heavy, by the bench), sandwich and newspaper (passenger's, on
 ##          the bench)
@@ -16,16 +17,19 @@ extends LevelBase
 ## Level facts (emitted here): signal_changed {by, state} (state clear / danger) whenever the
 ##   lever moves; whistle_blown {} for a honk with the whistle in the beak; master_soaked {} when
 ##   the chain is pulled with the station master under the spout; train_tooted {} when the
-##   whistle is blown at a clear signal before the final task is listed (or after it is done);
-##   train_departed {} when it is blown at a clear signal with the final task listed.
+##   whistle is blown at a clear signal before the final task is listed; train_departed {} when
+##   it is blown at a clear signal with the final task listed (or done); train_returning {} and
+##   train_arrived {} as the train backs in again; case_shut {} when the packed case's lid shuts.
 ## Mechanics kept in this script: the signal and its lever, the departures board, the water
 ##   crane, the whistle and the train's departure, the porter's trolley and his fetching luggage
-##   back out of the van, the passenger's complaint at the hatch, packing the open suitcase, the
-##   clerk's broom.
+##   back out of the van, the passenger's complaint at the hatch, packing and shutting the open
+##   suitcase, the clerk's broom, the train coming back while a van task is left.
 ## Entries: &"start" and &"from_hill" (inside the north-east arch), &"from_square" (inside the
 ## south-west arch, beyond the crossing). Exits: north-east to &"hill" (always open), south-west
 ## to &"square" once the crossing gates open.
-## For tests: signal_clear, departing, departed, train, is_board_cancelled(); routine step enums
+## For tests: signal_clear, departing, departed, returning, case_shut, train, is_board_cancelled(),
+## signal_due_reset(), van_task_left(), crossing_shut(); constants SIGNAL_GRACE, RETURN_DELAY,
+## RETURN_TIME; routine step enums
 ## Master, Port, Clerk, Pass; spots (spot(n)) MasterInspect, MasterLever, PorterVan, PassengerHatch,
 ## ClerkStool and the rest named in _build_spots; markers VanDoor, OpenSuitcase, CraneSpout,
 ## LeverFrame, SquareBeyond, HillBeyond.
@@ -42,6 +46,19 @@ const ARM_CLEAR := deg_to_rad(45.0)
 ## How far the train runs west on departure (its van ends up well inside the tunnel's hill).
 const DEPART_DISTANCE := 44.0
 const DEPART_TIME := 12.0
+## Seconds after leaving before the train backs in again, while a van task is still to do.
+const RETURN_DELAY := 30.0
+## Seconds it takes to back in from the tunnel to the platform.
+const RETURN_TIME := 14.0
+## Seconds the station master carries on with what he is doing after the goose pulls the signal
+## off, before he goes to put it right (he then walks over and takes a moment): the time a player
+## has to fetch the whistle and blow it.
+const SIGNAL_GRACE := 8.0
+const CASE_LID_OPEN := deg_to_rad(-105.0)
+const PACKING_TASK := &"station_07_packing"
+## How far the baked navmesh lies above the surfaces it covers (cell-height rounding).
+const NAV_LIFT := 0.5
+const VAN_TASKS: Array[StringName] = [&"station_01_stowaway", &"station_04_suitcase"]
 ## Within this distance (flat) of the spout, the station master gets the water.
 const SOAK_RADIUS := 0.8
 const POUR_TIME := 1.6
@@ -70,7 +87,15 @@ enum Pass { BENCH, READ_BOARD, BENCH_2, LOOK_LINE, COMPLAIN }
 var signal_clear := false
 var departing := false
 var departed := false
+var returning := false
+var case_shut := false
 var train: Node3D
+
+var _clock := 0.0
+## When the goose last pulled the signal off (level clock), or -1.
+var _signal_pulled_at := -1.0
+## When the departed train is due back (level clock), or -1.
+var _return_at := -1.0
 
 var _last_step: Dictionary = {}  # npc_id -> routine index last seen
 var _arm: Node3D
@@ -110,6 +135,8 @@ func _build_level() -> void:
 	_build_gate()
 	_build_villagers()
 	Events.honked.connect(_on_honked)
+	# After the villagers have collected their belongings (deferred in Villager._ready).
+	_pack_on_load.call_deferred()
 	add_exit(&"hill", mpos(&"HillBeyond") + Vector3(0, 1.0, -0.8), Vector3(2.4, 2.0, 1.2), 0.0, false)
 	add_exit(&"square", mpos(&"SquareBeyond") + Vector3(0, 1.0, 0.8), Vector3(2.4, 2.0, 1.2))
 
@@ -181,10 +208,17 @@ func _on_lever_used(by: StringName) -> void:
 	_set_signal(not signal_clear, by)
 
 
+## The signal is off and the station master's grace period (SIGNAL_GRACE) since the goose pulled
+## it has run out: time he put it right.
+func signal_due_reset() -> bool:
+	return signal_clear and (_signal_pulled_at < 0.0 or _clock - _signal_pulled_at >= SIGNAL_GRACE)
+
+
 func _set_signal(clear: bool, by: StringName) -> void:
 	if clear == signal_clear:
 		return
 	signal_clear = clear
+	_signal_pulled_at = _clock if clear and by == &"goose" else -1.0
 	var tw := create_tween().set_parallel()
 	tw.tween_property(_lever, "rotation:x", LEVER_REVERSE if clear else LEVER_NORMAL, 0.35) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -364,22 +398,52 @@ func _build_gate() -> void:
 
 ## Both leaves swing a quarter turn, across the line, once the train is in the tunnel.
 func _animate_gate(instant: bool) -> void:
+	if departing and not instant:
+		await _train_gone
+	_swing_crossing(true, instant)
+
+
+## Opens the crossing to the road (leaves across the line, not solid: LevelBase's gate) or shuts
+## it across the road (leaves solid) while a train comes through. Anything standing where a leaf
+## swings shut is moved out to the yard side.
+func _swing_crossing(open: bool, instant := false) -> void:
 	var leaves := world.get_node("Gates/CrossingGates").get_children()
+	for leaf: Node3D in leaves:
+		for cs in leaf.find_children("*", "CollisionShape3D", true, false):
+			(cs as CollisionShape3D).set_deferred(&"disabled", open)
 	if instant:
 		for leaf: Node3D in leaves:
-			leaf.rotation.y = _leaf_open_yaw(leaf)
+			leaf.rotation.y = _leaf_yaw(leaf, open)
 		return
-	if departing:
-		await _train_gone
+	if not open:
+		_clear_crossing()
 	var tw := create_tween().set_parallel()
 	for i in leaves.size():
 		var leaf := leaves[i] as Node3D
-		tw.tween_property(leaf, "rotation:y", _leaf_open_yaw(leaf), 2.0) \
+		tw.tween_property(leaf, "rotation:y", _leaf_yaw(leaf, open), 2.0) \
 				.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.4 * i)
 
 
-func _leaf_open_yaw(leaf: Node3D) -> float:
-	return (0.0 if leaf.name == &"LeafNorth" else PI) - PI * 0.5
+func _leaf_yaw(leaf: Node3D, open: bool) -> float:
+	return (0.0 if leaf.name == &"LeafNorth" else PI) - (PI * 0.5 if open else 0.0)
+
+
+## True while the crossing's leaves stand across the road (shut to the road).
+func crossing_shut() -> bool:
+	var leaf := world.get_node("Gates/CrossingGates/LeafNorth") as Node3D
+	return absf(angle_difference(leaf.rotation.y, 0.0)) < 0.05
+
+
+func _clear_crossing() -> void:
+	var c := mpos(&"Crossing")
+	var inside := func(p: Vector3) -> bool: return absf(p.x - c.x) < 2.2 and absf(p.z - c.z) < 2.0
+	if inside.call(goose.global_position):
+		goose.global_position = Vector3(goose.global_position.x, 0.1, c.z - 2.9)
+		goose.velocity = Vector3.ZERO
+	for node in _items_root.get_children():
+		var item := node as Item
+		if item != null and not item.is_held() and not item.is_consumed and inside.call(item.global_position):
+			item.global_position = Vector3(item.global_position.x, 0.15, c.z - 2.9)
 
 
 # --- the whistle and the train ---------------------------------------------------------------
@@ -390,9 +454,10 @@ func _on_honked(_pos: Vector3, _loudness: float) -> void:
 		return
 	_puff(held.global_position + Vector3(0, 0.05, 0), Color("#F4F7FB"), 10, 1.4, 0.03)
 	# Read before the fact: blowing it for the first time can be the task that lists the final.
-	var final_listed := TaskManager.tracker.is_visible(FINAL_TASK) and not TaskManager.is_task_complete(FINAL_TASK)
+	# Once the final is listed (or done) the train goes whenever it is sent.
+	var final_listed := TaskManager.tracker.is_visible(FINAL_TASK)
 	Events.emit_fact(&"whistle_blown", {})
-	if not signal_clear or departing or departed:
+	if not signal_clear or departing or departed or returning:
 		return
 	if final_listed:
 		_depart()
@@ -435,40 +500,177 @@ func _on_train_gone() -> void:
 	departing = false
 	departed = true
 	train.visible = false
-	for cs in train.find_children("*", "CollisionShape3D", true, false):
-		(cs as CollisionShape3D).set_deferred(&"disabled", true)
+	_train_solid(false)
+	if van_task_left():
+		_return_at = _clock + RETURN_DELAY
 	_train_gone.emit()
 
 
-## Keeps the goose out of the way of a moving train: anything on the line is nudged off it.
+func _train_solid(solid: bool) -> void:
+	for cs in train.find_children("*", "CollisionShape3D", true, false):
+		(cs as CollisionShape3D).set_deferred(&"disabled", not solid)
+
+
+## A van task (stowing away, loading the suitcase) is still to do: the train is needed back.
+func van_task_left() -> bool:
+	for id in VAN_TASKS:
+		if not TaskManager.is_task_complete(id):
+			return true
+	return false
+
+
+## Backs in from the tunnel to the platform, the crossing gates shut across the road while it
+## crosses.
+func _return_train() -> void:
+	_return_at = -1.0
+	departed = false
+	returning = true
+	train.position.x = -DEPART_DISTANCE
+	train.visible = true
+	_train_solid(true)
+	_swing_crossing(false)
+	Events.emit_fact(&"train_returning", {})
+	var tw := create_tween()
+	tw.tween_property(train, "position:x", 0.0, RETURN_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(_on_train_back)
+	for i in 5:
+		get_tree().create_timer(0.5 + i * 2.2).timeout.connect(func() -> void:
+			if returning:
+				_steam(10 - i))
+
+
+func _on_train_back() -> void:
+	returning = false
+	var van_zone := zones.get(&"van") as Zone
+	if van_zone != null:
+		van_zone.set_deferred(&"monitoring", true)
+	_steam(12)
+	_swing_crossing(true)
+	Events.emit_fact(&"train_arrived", {})
+
+
+## Keeps the goose and loose things out of the way of a moving train: anything on the line just
+## ahead of or under it is nudged off, onto the platform or the yard beside it.
 func _clear_line() -> void:
-	if not departing:
+	if not departing and not returning:
 		return
-	var p := goose.global_position
 	var track_z := mpos(&"Track").z
 	var front := mpos(&"Engine").x + train.position.x - 3.2
-	var rear := mpos(&"Van").x + train.position.x + 2.4
-	if absf(p.z - track_z) < 1.35 and p.x > front and p.x < rear:
-		var plat := mpos(&"Platform")
-		var on_plat := p.x > plat.x - 10.0 and p.x < plat.x + 18.0
-		goose.global_position = Vector3(p.x, plat.y + 0.1, track_z - 2.0) if on_plat else Vector3(p.x, 0.1, track_z - 1.6)
+	var rear := mpos(&"Van").x + train.position.x + 3.2
+	if _on_line(goose.global_position, track_z, front, rear):
+		goose.global_position = _beside_line(goose.global_position, track_z)
 		goose.velocity = Vector3.ZERO
+	for node in _items_root.get_children():
+		var item := node as Item
+		if item != null and not item.is_held() and not item.is_worn() and not item.is_consumed \
+				and _on_line(item.global_position, track_z, front, rear):
+			item.global_position = _beside_line(item.global_position, track_z) + Vector3(0, 0.05, 0)
+			item.linear_velocity = Vector3.ZERO
+
+
+func _on_line(p: Vector3, track_z: float, front: float, rear: float) -> bool:
+	return absf(p.z - track_z) < 1.35 and p.x > front and p.x < rear
+
+
+func _beside_line(p: Vector3, track_z: float) -> Vector3:
+	var plat := mpos(&"Platform")
+	if p.x > plat.x - 10.0 and p.x < plat.x + 18.0:
+		return Vector3(p.x, plat.y + 0.1, track_z - 2.0)
+	return Vector3(p.x, 0.1, track_z - 1.6)
 
 
 # --- packing the open suitcase -------------------------------------------------------------------
 
-## Sandwich, newspaper and ticket left in the open case are laid in its tray, side by side.
+## Sandwich, newspaper and ticket left in the open case are laid in its tray, side by side, and
+## are then the case's: their owners leave them be (they still chase a goose carrying them there).
+## With all three in, the lid snaps shut on them for the rest of the visit.
 func _on_packed(item: Item) -> void:
-	if not PACKING.has(item.item_id):
+	if case_shut or not PACKING.has(item.item_id):
 		return
 	var there := _packed.get(item.item_id) as Item
 	if is_instance_valid(there) and there != item and there.freeze and not there.is_held():
 		return
 	_packed[item.item_id] = item
-	var target := marker(&"OpenSuitcase") * (PACKING[item.item_id] as Transform3D)
+	_lay_in_case(item)
+	create_tween().tween_property(item, "global_transform", _slot(item.item_id), 0.25).set_trans(Tween.TRANS_QUAD)
+	_disown(item)
+	# Taken back out of the open case by the goose: its owner wants it again.
+	item.picked_up.connect(func(_by: StringName) -> void:
+		if not case_shut and _packed.get(item.item_id) == item:
+			_packed.erase(item.item_id)
+			_own_again(item), CONNECT_ONE_SHOT)
+	if _packed.size() == PACKING.size():
+		get_tree().create_timer(0.45).timeout.connect(_shut_case.bind(false))
+
+
+func _slot(item_id: StringName) -> Transform3D:
+	return marker(&"OpenSuitcase") * (PACKING[item_id] as Transform3D)
+
+
+func _lay_in_case(item: Item) -> void:
 	item.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 	item.freeze = true
-	create_tween().tween_property(item, "global_transform", target, 0.25).set_trans(Tween.TRANS_QUAD)
+
+
+## The owner gives up on a thing that is in the case: it leaves their list, and if they were
+## looking for it or going to fetch it they settle back into their routine.
+func _disown(item: Item) -> void:
+	var v := villagers.get(item.owner_npc) as Villager
+	if v == null:
+		return
+	(v.get(&"_owned") as Array).erase(item)
+	if v.brain.target_item == item.item_id and v.state_name() in [&"searching", &"retrieving", &"chasing"]:
+		v.brain.target_item = &""
+		v.brain.force_state(VillagerBrain.State.ROUTINE)
+
+
+func _own_again(item: Item) -> void:
+	var v := villagers.get(item.owner_npc) as Villager
+	if v != null and not item in (v.get(&"_owned") as Array):
+		(v.get(&"_owned") as Array).append(item)
+
+
+## Snaps the lid down on the three things (instantly when the level loads already packed) and
+## keeps them in there, out of reach, for the rest of the visit.
+func _shut_case(instant: bool) -> void:
+	if case_shut:
+		return
+	for id: StringName in PACKING:
+		var item := _packed.get(id) as Item
+		if not is_instance_valid(item) or item.is_held() or not item.freeze:
+			return  # one has been taken out again in the meantime
+	case_shut = true
+	var lid := world.get_node("Structures/OpenSuitcase/Lid") as Node3D
+	for id: StringName in PACKING:
+		var item := _packed[id] as Item
+		item.global_transform = _slot(id)
+		item.visible = false
+	if instant:
+		lid.rotation.x = 0.0
+		return
+	var tw := create_tween()
+	tw.tween_property(lid, "rotation:x", 0.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		var at := marker(&"OpenSuitcase").origin
+		_puff(at + Vector3(0, 0.2, 0), Color("#F4F7FB"), 18, 1.6, 0.04)
+		_puff(at + Vector3(0, 0.25, 0), Color("#E3B341"), 8, 2.2, 0.03)
+		_wobble(world.get_node("Structures/OpenSuitcase") as Node3D, 0.06)
+		Events.emit_fact(&"case_shut", {}))
+
+
+## On a visit after the case was packed: it is shut, with the three things inside it.
+func _pack_on_load() -> void:
+	if not TaskManager.is_task_complete(PACKING_TASK):
+		return
+	for id: StringName in PACKING:
+		var item := items.get(id) as Item
+		if item == null:
+			continue
+		_packed[id] = item
+		_lay_in_case(item)
+		item.global_transform = _slot(id)
+		_disown(item)
+	_shut_case(true)
 
 
 # --- zones -------------------------------------------------------------------------------------
@@ -481,6 +683,13 @@ func _build_zones() -> void:
 	var case_ := BoxShape3D.new()
 	case_.size = Vector3(1.1, 0.8, 1.3)
 	_zone(&"open_suitcase", case_, _at(&"OpenSuitcase", Vector3(0, 0.3, 0.25))).item_settled.connect(_on_packed)
+	# Where the engine is, for whoever needs to place its sounds (Sfx finds zones by id). It rides
+	# on the engine, up at the funnel out of everyone's way, and watches nothing.
+	var engine_spot := SphereShape3D.new()
+	engine_spot.radius = 0.2
+	var track := _zone(&"train_track", engine_spot, train.get_node("Engine").global_transform * FUNNEL)
+	track.reparent(train.get_node("Engine"))
+	track.set_deferred(&"monitoring", false)
 	# The hatch front and the clerk's booth behind it.
 	var counter := BoxShape3D.new()
 	counter.size = Vector3(2.6, 1.6, 2.7)
@@ -494,7 +703,8 @@ func _build_villagers() -> void:
 	var S := "Spots/"
 	# Station master: writes at his lectern, checks the clock and the board, paces to the end of
 	# the platform, looks the engine over under the water crane and checks the signal lever.
-	# Puts the signal and the board right; leaves his whistle on the lectern. Chases hard.
+	# Puts the board right at once and the signal after a grace period (summoned by the level, not
+	# by responds_to); leaves his whistle on the lectern. Chases hard.
 	var master: Array[RoutineStep] = []
 	master.resize(Master.size())
 	master[Master.LECTERN] = _step(A.ANIMATE, S + "MasterLectern", 10.0, &"reach")
@@ -505,12 +715,11 @@ func _build_villagers() -> void:
 	master[Master.LEVER] = _step(A.ANIMATE, S + "MasterLever", 3.0, &"reach")
 	var ml := spot("MasterLectern")
 	var mv := _villager(&"station_master", "station_master", ml.global_position, ml.rotation.y, master,
-		{walk = 1.15, run = 3.4, extra = {responds_to = [&"signal_lever", &"departures_board"], keep_step_after_notice = true}})
+		{walk = 1.15, run = 3.4, extra = {responds_to = [&"departures_board"], keep_step_after_notice = true}})
 	mv.brain.chase_max_time = 22.0
 	mv.brain.chase_lose_time = 4.0
 	mv.brain.chase_rest_time = 8.0
 	mv.brain.respond_max_time = 40.0
-	mv.nav.path_postprocessing = NavigationPathQueryParameters3D.PATH_POSTPROCESSING_EDGECENTERED
 
 	# Porter: loads cases onto his trolley, wheels it to the luggage van and back, and sits on
 	# a crate for a breather. Shoos geese out of the van; carries anything left in it back out.
@@ -523,9 +732,8 @@ func _build_villagers() -> void:
 	port[Port.UNLOAD] = _step(A.ANIMATE, S + "PorterTrolley", 4.0, &"reach")
 	port[Port.BREATHER] = _step(A.SIT, S + "PorterCrate", 10.0)
 	var pt := spot("PorterTrolley")
-	var pv := _villager(&"porter", "porter", pt.global_position, pt.rotation.y, port,
+	_villager(&"porter", "porter", pt.global_position, pt.rotation.y, port,
 		{walk = 1.0, run = 2.6, carry = 0.9, extra = {protected_zones = [&"van"], keep_step_after_notice = true}})
-	pv.nav.path_postprocessing = NavigationPathQueryParameters3D.PATH_POSTPROCESSING_EDGECENTERED
 	_trolley = world.get_node("Gates/Trolley") as Node3D
 
 	# Ticket clerk: sits behind the hatch, comes out to sweep the platform and fetches coal.
@@ -538,9 +746,8 @@ func _build_villagers() -> void:
 	clerk[Clerk.HATCH_2] = _step(A.SIT, S + "ClerkStool", 14.0)
 	clerk[Clerk.COAL] = _step(A.ANIMATE, S + "ClerkCoal", 6.0, &"reach")
 	var cs := spot("ClerkStool")
-	var cv := _villager(&"ticket_clerk", "ticket_clerk", cs.global_position, cs.rotation.y, clerk,
+	_villager(&"ticket_clerk", "ticket_clerk", cs.global_position, cs.rotation.y, clerk,
 		{walk = 0.9, run = 2.4, extra = {protected_zones = [&"counter"], keep_step_after_notice = true}})
-	cv.nav.path_postprocessing = NavigationPathQueryParameters3D.PATH_POSTPROCESSING_EDGECENTERED
 
 	# Passenger: waits on the bench, reads the board, looks down the line. Goes to the hatch to
 	# complain when the board says CANCELLED, leaving her suitcase behind.
@@ -552,9 +759,16 @@ func _build_villagers() -> void:
 	wait[Pass.LOOK_LINE] = _step(A.ANIMATE, S + "PassengerLine", 6.0, &"look_around")
 	wait[Pass.COMPLAIN] = _step(A.ANIMATE, S + "PassengerHatch", 12.0, &"shoo")
 	var pb := spot("PassengerBench")
-	var wv := _villager(&"passenger", "passenger", pb.global_position, pb.rotation.y, wait,
+	_villager(&"passenger", "passenger", pb.global_position, pb.rotation.y, wait,
 		{walk = 0.9, run = 2.3, extra = {keep_step_after_notice = true}})
-	wv.nav.path_postprocessing = NavigationPathQueryParameters3D.PATH_POSTPROCESSING_EDGECENTERED
+	# This navmesh's polygons sit about NAV_LIFT above the ground they cover (more on the
+	# platform). The agents measure "reached this corner" in 3D, so without the offset they never
+	# reached a corner on the platform, kept steering for one behind them and jittered on the
+	# spot (a passenger taking her sandwich back to the bench never got there).
+	# Paths run through the middle of the navmesh, clear of jambs, kerbs and canopy posts.
+	for v: Villager in villagers.values():
+		v.nav.path_height_offset = NAV_LIFT
+		v.nav.path_postprocessing = NavigationPathQueryParameters3D.PATH_POSTPROCESSING_EDGECENTERED
 
 
 func _watch_steps(v: Villager, on_enter: Callable) -> void:
@@ -574,7 +788,7 @@ func _goto(v: Villager, step: int) -> void:
 func _on_master_step(step: int) -> void:
 	if step == Master.PACE and is_board_cancelled():
 		_board.set_state(&"on_time")
-	elif step == Master.LECTERN and signal_clear:
+	elif step == Master.LECTERN and signal_due_reset():
 		_set_signal(false, &"station_master")
 
 
@@ -592,9 +806,9 @@ func _update_master() -> void:
 		return
 	_watch_steps(master, _on_master_step)
 	# He answers one thing at a time: whatever was left wrong while he was busy, he goes to
-	# next (the signal first).
-	if master.state_name() == &"routine" and not departing:
-		if signal_clear:
+	# next (the signal first, once its grace period is over).
+	if master.state_name() in [&"routine", &"noticing"] and not departing and not returning:
+		if signal_due_reset():
 			master.brain.on_bell(&"signal_lever")
 		elif is_board_cancelled():
 			master.brain.on_bell(&"departures_board")
@@ -646,7 +860,7 @@ func _update_porter(delta: float) -> void:
 	if in_routine and i in [Port.PUSH_OUT, Port.PUSH_BACK] and v.runner.needs_travel() and v.velocity.length() > 0.1:
 		_push_trolley(v, delta, i == Port.PUSH_BACK)
 	if in_routine and i == Port.LOAD and not v.runner.needs_travel() and v.runner.step_time > 1.5 \
-			and _porter_load == null and not departing and not departed:
+			and _porter_load == null and not departing and not departed and not returning:
 		var zone := zones.get(&"van") as Zone
 		if zone != null:
 			for item in zone.items_inside():
@@ -697,6 +911,12 @@ func _porter_fetch(v: Villager, item: Item) -> void:
 
 
 func _level_physics(delta: float) -> void:
+	_clock += delta
+	if departed and _return_at >= 0.0 and _clock >= _return_at:
+		if van_task_left():
+			_return_train()
+		else:
+			_return_at = -1.0
 	_update_master()
 	_update_porter(delta)
 	_update_clerk()
@@ -707,5 +927,5 @@ func _level_physics(delta: float) -> void:
 func _dev_dump_extra() -> String:
 	return "signal=%s board=%s train=%s complaint=%s porter_load=%s packed=%s" % [
 		"clear" if signal_clear else "danger", _board.get_state(),
-		"gone" if departed else ("departing" if departing else "in"), _complaint_due,
+		"gone" if departed else ("departing" if departing else ("returning" if returning else "in")), _complaint_due,
 		_porter_load.item_id if _porter_load != null else "-", _packed.keys()]

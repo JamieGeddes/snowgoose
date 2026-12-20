@@ -53,6 +53,8 @@ const VAN_X := CARRIAGE_X + 5.25
 const CRANE := Vector3(-6.0, PLAT_TOP, 10.5)
 const LECTERN := Vector3(-9.0, PLAT_TOP, 10.75)
 const OPEN_CASE := Vector3(0.9, PLAT_TOP, 10.55)
+## The open case's lid stands at this angle about its hinge (0 is shut).
+const CASE_LID_OPEN := -105.0
 const BENCH := Vector3(3.0, PLAT_TOP, 10.5)
 ## Squashed so the seat matches the villagers' sitting pose (as the market's wicker chair).
 const BENCH_Y_SCALE := 0.68
@@ -585,10 +587,14 @@ func _build_furniture() -> void:
 	_model(lectern, "lectern")
 	_span(lectern, Vector3(-0.2, 0, -0.2), Vector3(0.2, 1.1, 0.16))
 
+	# The empty case: a tray and a separate lid on its hinge, so the level can shut it once packed.
 	var case_open := _body(structures, "OpenSuitcase", OPEN_CASE)
-	_model(case_open, "suitcase_open")
+	_model(case_open, "suitcase_tray")
 	_span(case_open, Vector3(-0.4, 0, -0.27), Vector3(0.4, 0.06, 0.27), "Tray")
-	_span(case_open, Vector3(-0.4, 0, -0.49), Vector3(0.4, 0.67, -0.3), "Lid")
+	var lid := _body(case_open, "Lid", Vector3(0, 0.16, -0.265))
+	lid.rotation_degrees.x = CASE_LID_OPEN
+	_model(lid, "suitcase_lid")
+	_span(lid, Vector3(-0.4, -0.01, 0.0), Vector3(0.4, 0.1, 0.53))
 
 	var bench := _body(structures, "Bench", BENCH)
 	_no_bodies(_model(bench, "bench", "Model", Vector3.ZERO, Vector3(1, BENCH_Y_SCALE, 1)))

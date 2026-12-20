@@ -68,3 +68,46 @@ func test_facts_trigger_sounds() -> void:
 	Events.fact.emit(&"train_departed", {})
 	await get_tree().create_timer(3.5, true, false, true).timeout
 	assert_gte(_count(&"chuff") - chuff_before, 4, "chuffs follow the departure toot")
+
+
+## The position the last 3D sound was played at.
+func _last_3d_position() -> Vector3:
+	var pool: Array = Sfx.get(&"_pool3d")
+	var i := posmod(int(Sfx.get(&"_next3d")) - 1, pool.size())
+	return (pool[i] as Node3D).global_position
+
+
+## Train sounds come from the level's `train_track` zone, which rides on the engine; chuffs
+## follow it as it moves, and the returning train is heard slowing and stopping.
+func test_train_sounds_come_from_the_engine() -> void:
+	await _await_bank()
+	var engine := Zone.new()
+	engine.zone_id = &"train_track"
+	add_child_autofree(engine)
+	engine.set_deferred(&"monitoring", false)
+	engine.global_position = Vector3(-5.0, 2.6, 14.0)
+	await wait_physics_frames(2)
+	Events.fact.emit(&"train_tooted", {})
+	assert_almost_eq(_last_3d_position(), engine.global_position, Vector3.ONE * 0.01, "toot at the engine")
+	Events.fact.emit(&"train_departed", {})
+	assert_almost_eq(_last_3d_position(), engine.global_position, Vector3.ONE * 0.01, "departure at the engine")
+	# It moves off west; each chuff comes from where it has got to.
+	engine.global_position = Vector3(-12.0, 2.6, 14.0)
+	var chuff_before := _count(&"chuff")
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	assert_gt(_count(&"chuff"), chuff_before, "a chuff while it pulls away")
+	assert_almost_eq(_last_3d_position(), engine.global_position, Vector3.ONE * 0.01, "the chuff follows the engine")
+	await get_tree().create_timer(2.5, true, false, true).timeout
+	# Backing in: chuffs slowing down, then a toot when it stops, all from the engine.
+	engine.global_position = Vector3(-30.0, 2.6, 14.0)
+	chuff_before = _count(&"chuff")
+	Events.fact.emit(&"train_returning", {})
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	assert_almost_eq(_last_3d_position(), engine.global_position, Vector3.ONE * 0.01, "returning chuff at the engine")
+	engine.global_position = Vector3(-8.0, 2.6, 14.0)
+	await get_tree().create_timer(7.5, true, false, true).timeout
+	assert_gte(_count(&"chuff") - chuff_before, 7, "chuffs as it backs in")
+	var toot_before := _count(&"train_toot")
+	Events.fact.emit(&"train_arrived", {})
+	assert_eq(_count(&"train_toot"), toot_before + 1, "a toot as it stops")
+	assert_almost_eq(_last_3d_position(), engine.global_position, Vector3.ONE * 0.01, "at the engine")
