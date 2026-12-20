@@ -503,7 +503,7 @@ func _build_dais() -> void:
 		_box(kerb, Vector3(0.1, 1.0, 3.7), Vector3(sx * 2.05, 0.5, 0.3), "Side%d" % (sx + 1))
 	_box(kerb, Vector3(4.2, 1.0, 0.1), Vector3(0, 0.5, -1.55), "Back")
 	var lec := _body(structures, "Lectern", LECTERN, DAIS_YAW)
-	_model(lec, "lectern")
+	_model(lec, "fete_lectern")
 	# A round column and no desk collider: the mayor stands right behind it, and the box's
 	# corners and the desk's overhang snagged him whenever a path brushed past. The notes on
 	# the desk (top at y 1.1, tilted 20 degrees towards the speaker) are pinned by the level.

@@ -1,11 +1,12 @@
 extends GutTest
-## Travel between the pond, the market, the hill and the square: exits and arrival entries, with
-## the real levels and goose. Game itself never
+## Travel between the pond, the market, the hill, the station and the square: exits and arrival entries,
+## with the real levels and goose. Game itself never
 ## changes scene here: under GUT no level is the current scene, so travel requests are ignored.
 
 const LEVEL := "res://src/levels/01_pond/pond_level.tscn"
 const MARKET := "res://src/levels/02_market/market_level.tscn"
 const HILL := "res://src/levels/03_hill/hill_level.tscn"
+const STATION := "res://src/levels/04_station/station_level.tscn"
 const SQUARE := "res://src/levels/05_square/square_level.tscn"
 const SAVE := "user://test_level_travel_save.json"
 
@@ -186,6 +187,74 @@ func test_hill_station_exit_only_once_gate_open() -> void:
 		assert_eq(_requests[0], [&"station", &"from_hill"])
 
 
+func test_hill_station_exit_target_is_a_real_station_scene() -> void:
+	assert_true(Game.has_level_scene(&"station"), "the station has a scene")
+	assert_eq(Game.flow.scene_path(&"station"), STATION)
+
+
+func test_hill_from_station_entry_is_inside_the_station_gate() -> void:
+	Game.arrival_entry = &"from_station"
+	var level := await _load(HILL)
+	assert_eq(level.entry, &"from_station")
+	var at := level.mpos(&"FromStation")
+	assert_lt(Vector2(level.goose.global_position.x - at.x, level.goose.global_position.z - at.z).length(), 0.6,
+		"goose at FromStation")
+	assert_lt(at.distance_to(level.mpos(&"StationGate")), 3.5, "FromStation is just inside the station gate")
+	# Facing up the hill (north, -Z), away from the gate.
+	assert_gt(level.goose.global_basis.z.z, 0.9)
+	# Coming back from the station the gate is open: arriving must not walk straight back out.
+	level.open_gate(true)
+	await wait_physics_frames(30)
+	assert_eq(_requests.size(), 0, "arriving does not trip the exit")
+
+
+func test_station_from_hill_entry_is_inside_the_hill_arch() -> void:
+	Game.arrival_entry = &"from_hill"
+	var level := await _load(STATION)
+	assert_eq(level.entry, &"from_hill")
+	var at := level.mpos(&"FromHill")
+	assert_lt(Vector2(level.goose.global_position.x - at.x, level.goose.global_position.z - at.z).length(), 0.6,
+		"goose at FromHill")
+	assert_lt(at.distance_to(level.mpos(&"HillGate")), 3.5, "FromHill is just inside the hill arch")
+	# Facing into the yard (south, +Z), away from the arch.
+	assert_gt(-level.goose.global_basis.z.z, 0.9)
+	await wait_physics_frames(30)
+	assert_eq(_requests.size(), 0, "arriving does not trip the exit")
+
+
+func test_station_hill_exit_returns_to_the_hill() -> void:
+	Game.arrival_entry = &"from_hill"
+	var level := await _load(STATION)
+	assert_eq(level.exits.size(), 2, "exit back to the hill and the gated square exit")
+	assert_false(level.is_gate_open())
+	var d := GooseDriver.new(level.goose)
+	var target := level.mpos(&"HillGate") + Vector3(0, 0, -3.0)
+	await d.go_to(target, {until = func() -> bool: return not _requests.is_empty(), timeout = 10.0})
+	d.release_all()
+	assert_eq(_requests.size(), 1, "walking out through the hill arch asks to travel once")
+	if not _requests.is_empty():
+		assert_eq(_requests[0], [&"hill", &"from_station"])
+
+
+func test_station_square_exit_only_once_gate_open() -> void:
+	var level := await _load(STATION)
+	var square: Area3D = null
+	for e in level.exits:
+		if e.name == "ExitToSquare":
+			square = e
+	assert_not_null(square)
+	level.goose.global_position = square.global_position + Vector3(0, -0.8, 0)
+	await wait_physics_frames(10)
+	assert_eq(_requests.size(), 0, "no travel while the crossing gates are shut")
+	level.goose.global_position = level.mpos(&"FromSquare")
+	await wait_physics_frames(5)
+	level.open_gate(true)
+	level.goose.global_position = square.global_position + Vector3(0, -0.8, 0)
+	await wait_physics_frames(10)
+	assert_eq(_requests.size(), 1, "the open gates lead on")
+	if not _requests.is_empty():
+		assert_eq(_requests[0], [&"square", &"from_station"])
+
 func test_square_is_registered_and_playable() -> void:
 	assert_true(Game.has_level_scene(&"square"), "the square has a scene")
 	assert_eq(Game.flow.scene_path(&"square"), SQUARE)
@@ -223,5 +292,5 @@ func test_square_exit_returns_to_the_station() -> void:
 	assert_eq(_requests.size(), 1, "walking out through the arch asks to travel once")
 	if not _requests.is_empty():
 		assert_eq(_requests[0], [&"station", &"from_square"])
-	# Game ignores it while the station has no scene (and always under GUT, where no level is current).
+	# Game ignores it under GUT, where no level is current.
 	assert_eq(Game.current_level_id, &"", "Game stays put: no level is current under GUT")

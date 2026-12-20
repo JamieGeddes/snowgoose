@@ -88,7 +88,7 @@ def spec(**kw) -> dict:
 		nose_colour=None,
 		hair=INK,
 		hair_style="short",    # short | bob | horseshoe | messy | bun
-		hat=None,              # None | baker_cap | flat_cap | beret | bobble (colour is hat_colour)
+		hat=None,              # None | baker_cap | flat_cap | beret | bobble | peaked_cap (colour is hat_colour)
 		hat_colour=SNOW,
 		hat_trim=None,         # band and bobble colour; defaults to a darker hat_colour
 		beard=False,
@@ -214,6 +214,43 @@ CHARACTERS = {
 		hat="bobble", hat_colour=BRICK, hat_trim=SNOW,
 		coat=PINE, cuffs=BRICK, trousers=SNOW_SHADOW, boots=BRICK, mittens=BRICK,
 		collar="funnel", hood=True, toggles=BRICK, pockets=True,
+	),
+
+	# Level 4, Railway Station.
+	"station_master": spec(
+		name="station_master", height=1.80, build=0.95, leg_ratio=0.46, arm_ratio=0.80, head_scale=0.98,
+		hem_drop=0.20, profile="barrel",
+		skin=SKIN_LIGHT, blush="#D9806F", nose=(1.25, 1.15, 1.15), nose_colour="#E7957F",
+		hair="#E6E4DF", hair_style="short", beard=True, brow_size=1.5, mouth="none",
+		hat="peaked_cap", hat_colour=INK, hat_trim=MUSTARD,
+		coat=INK, cuffs=MUSTARD, trousers=TEAL, boots=INK, mittens=GOOSE_WHITE,
+		collar="funnel", toggles=MUSTARD, pockets=True,
+	),
+	"porter": spec(
+		name="porter", height=1.62, build=1.0, leg_ratio=0.43, arm_ratio=0.82, head_scale=1.06,
+		hem_drop=0.04, profile="pear",
+		skin=SKIN_MEDIUM, blush="#B96A55", nose=(1.1, 1.0, 1.05),
+		hair="#4A3426", hair_style="short", brow_size=1.7, mouth="grin",
+		hat="flat_cap", hat_colour="#8A5A3C", hat_trim=BRICK,
+		coat=WOOD, sleeves=SNOW_SHADOW, cuffs=BRICK, trousers="#4A4450", boots=INK, mittens=INK,
+		collar="scarf", collar_colour=BRICK, toggles=INK, pockets=True,
+	),
+	"ticket_clerk": spec(
+		name="ticket_clerk", height=1.52, build=0.0, leg_ratio=0.46, arm_ratio=0.84, head_scale=1.04,
+		hem_drop=0.10, profile="lanky",
+		skin=SKIN_DEEP, blush="#B9675A", nose=(0.8, 0.85, 0.85),
+		hair="#2E211D", hair_style="bob", brow_size=0.8, mouth="smile",
+		coat=PLUM, cuffs=MUSTARD, trousers=INK, boots=MUSTARD, mittens=MUSTARD,
+		collar="roll", collar_colour=MUSTARD, toggles=MUSTARD,
+	),
+	"passenger": spec(
+		name="passenger", height=1.68, build=0.45, leg_ratio=0.44, arm_ratio=0.80, head_scale=1.0,
+		hem_drop=0.30, profile="pear",
+		skin=SKIN_WARM, blush="#A8604F", nose=(0.95, 0.95, 0.95),
+		hair="#7A3B2A", hair_style="bun", brow_size=1.0, mouth="smile",
+		hat="beret", hat_colour=TEAL, hat_trim="#1F5268",
+		coat=MUSTARD, cuffs=TEAL, trousers=PINE, boots=WOOD, mittens=TEAL,
+		collar="scarf", collar_colour=TEAL, hood=False, toggles=WOOD, pockets=True,
 	),
 
 	# Level 5, Town Square Fete. The mayor's top hat is a separate item placed on head_top by the
@@ -1042,7 +1079,7 @@ def build_head(mb, body, skin, hair, ink, white):
 				 H, seg=28, cap_rings=3, squash=(1.0, 0.95))
 		mb.blob((0, c.y, band_z + 0.15), (R.x * 1.12, R.y * 1.08, 0.12), hat, H, seg=28, rings=14)
 
-	if s["hat"] in ("flat_cap", "beret", "bobble"):
+	if s["hat"] in ("flat_cap", "beret", "bobble", "peaked_cap"):
 		hat = ("hat", s["hat_colour"])
 		trim = ("hat_band", s["hat_trim"] or shade(s["hat_colour"], 0.85))
 
@@ -1070,6 +1107,17 @@ def build_head(mb, body, skin, hair, ink, white):
 					shape=dome(R.x * 1.26, R.y * 1.22, R.z * 0.32, under=0.75))
 			mb.sweep([bc + tilt @ Vector((0, 0, R.z * 0.30)), bc + tilt @ Vector((0, 0, R.z * 0.30 + 0.022))],
 					 0.011, trim, H, seg=8, cap_rings=3)
+		elif s["hat"] == "peaked_cap":
+			# tall ink crown over a narrow band, with a stiff ink peak below it (station master)
+			band_z = c.z + R.z * 0.42
+			mb.blob((0, c.y - 0.004, band_z), R, hat, H, seg=28, rings=16,
+					shape=dome(R.x * 1.10, R.y * 1.12, R.z * 0.95))
+			band(band_z + 0.004, 1.09, 0.021)
+			tilt = Matrix.Rotation(math.radians(-12), 3, "X")
+			mb.blob(Vector((0, c.y + R.y * 1.16, band_z - 0.015)), (R.x * 0.80, 0.105, 0.014), hat, H,
+					rot=tilt, seg=18, rings=8)
+			mb.blob(Vector((0, c.y + R.y * 1.12, band_z + 0.012)), (0.032, 0.012, 0.026), ("badge", MUSTARD), H,
+					seg=12, rings=8)
 		else:  # flat_cap
 			tilt = Matrix.Rotation(math.radians(8), 3, "X")
 			cc = Vector((0, c.y + 0.012, c.z + R.z * 0.60))

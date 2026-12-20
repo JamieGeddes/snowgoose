@@ -55,12 +55,19 @@ static func jobs() -> Array:
 		[&"latch", SR, false, 2, 2501, latch],
 		[&"cabbage_tumble", SR, false, 2, 2601, cabbage_tumble],
 		[&"tray_clatter", SR, false, 3, 2701, tray_clatter],
-		[&"tuba_oom", SR, false, 1, 2801, tuba_oom],
-		[&"tuba_pah", SR, false, 1, 2811, tuba_pah],
-		[&"tuba_wrong", SR, false, 2, 2821, tuba_wrong],
-		[&"tombola_rattle", SR, false, 2, 2901, tombola_rattle],
-		[&"snip", SR, false, 2, 3001, snip],
-		[&"firework", SR, false, 3, 3101, firework],
+		[&"pea_whistle", SR, false, 3, 2801, pea_whistle],
+		[&"train_toot", SR, false, 2, 2901, train_toot],
+		[&"train_depart", SR, false, 1, 3001, train_depart],
+		[&"chuff", SR, false, 3, 3101, chuff],
+		[&"splash", SR, false, 3, 3201, splash],
+		[&"lever_clunk", SR, false, 2, 3301, lever_clunk],
+		[&"flap_board", SR, false, 3, 3401, flap_board],
+		[&"tuba_oom", SR, false, 1, 3501, tuba_oom],
+		[&"tuba_pah", SR, false, 1, 3511, tuba_pah],
+		[&"tuba_wrong", SR, false, 2, 3521, tuba_wrong],
+		[&"tombola_rattle", SR, false, 2, 3601, tombola_rattle],
+		[&"snip", SR, false, 2, 3701, snip],
+		[&"firework", SR, false, 3, 3801, firework],
 		[&"m_bell", MUSIC_SR, false, 1, 0, func(_s: int) -> PackedFloat32Array: return mallet(MUSIC_SR, 72, 1.3)],
 		[&"m_pluck", MUSIC_SR, false, 1, 0, func(_s: int) -> PackedFloat32Array: return pluck(MUSIC_SR, 48, 1.1, 0.9965, 0.6)],
 		[&"m_pizz", MUSIC_SR, false, 1, 0, func(_s: int) -> PackedFloat32Array: return pluck(MUSIC_SR, 72, 0.45, 0.982, 0.9)],
@@ -638,6 +645,142 @@ static func tray_clatter(seed: int) -> PackedFloat32Array:
 	return finish(buf, SR)
 
 
+# =========================================================================== station
+
+## Pea whistle: a pure, bright tone (about 2.9 kHz) with a fast warble from the pea, plus breath.
+static func pea_whistle(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var dur := 0.55
+	var buf := _buf(dur, SR)
+	var f0 := r.randf_range(2750.0, 3050.0)
+	var warble := r.randf_range(26.0, 32.0)
+	var breath := Biquad.new().bandpass(f0, 3.0, SR)
+	var ph := 0.0
+	for i in buf.size():
+		var t := float(i) / SR
+		var f := f0 * (1.0 + 0.045 * sin(TAU * warble * t)) * (1.0 + 0.03 * minf(1.0, t / 0.05))
+		ph += f / SR
+		var env := minf(1.0, t / 0.02) * (1.0 - smoothstep(dur - 0.12, dur, t))
+		var trill := 0.65 + 0.35 * signf(sin(TAU * warble * t))
+		buf[i] = (sin(TAU * ph) * 0.7 + sin(TAU * ph * 2.0) * 0.12 + breath.process(r.randf_range(-1.0, 1.0)) * 0.5) * env * trill
+	return finish(buf, SR)
+
+
+## Steam whistle: a detuned minor-third chord of band-limited pulses, softly low-passed, with a
+## hiss of steam under the attack and a slight pitch bend up as the pressure arrives.
+static func _steam_toot(r: RandomNumberGenerator, dur: float, base: float, hold: float) -> PackedFloat32Array:
+	var buf := _buf(dur, SR)
+	var lp := Biquad.new().lowpass(2200.0, 0.8, SR)
+	var hiss := Biquad.new().bandpass(5200.0, 0.7, SR)
+	var phs := [0.0, 0.0, 0.0]
+	var ratios := [1.0, 1.19, 1.5]
+	var detune := [1.0, 1.004, 0.997]
+	for i in buf.size():
+		var t := float(i) / SR
+		var bend := 1.0 - 0.06 * exp(-t / 0.05)
+		var s := 0.0
+		for k in 3:
+			var f: float = base * float(ratios[k]) * float(detune[k]) * bend * (1.0 + 0.004 * sin(TAU * 5.5 * t))
+			phs[k] += f / SR
+			s += _pulse(fposmod(phs[k], 1.0), f / SR, 0.35) * (0.5 if k < 2 else 0.35)
+		var env := minf(1.0, t / 0.03) * (1.0 - smoothstep(hold, dur, t))
+		var steam := hiss.process(r.randf_range(-1.0, 1.0)) * (exp(-t / 0.15) * 0.5 + 0.08)
+		buf[i] = (lp.process(s) * 0.8 + steam) * env
+	return buf
+
+
+## Short toot with a puff of steam at the end.
+static func train_toot(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _steam_toot(r, 0.8, r.randf_range(300.0, 330.0), 0.36)
+	_add(buf, chuff_raw(r, 0.0), int(0.38 * SR), 0.7)
+	return finish(buf, SR, 0.85, 3.0, 30.0)
+
+
+## Longer, lower toot for the departure (under a second); the chuffs are scheduled by Sfx.
+static func train_depart(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _steam_toot(r, 0.95, 262.0, 0.7)
+	return finish(buf, SR, 0.85, 3.0, 40.0)
+
+
+static func chuff_raw(r: RandomNumberGenerator, thump: float) -> PackedFloat32Array:
+	var buf := _buf(0.2, SR)
+	var lp := Biquad.new().lowpass(r.randf_range(1100.0, 1500.0), 0.7, SR)
+	var hi := Biquad.new().bandpass(3800.0, 0.8, SR)
+	for i in buf.size():
+		var t := float(i) / SR
+		var n := r.randf_range(-1.0, 1.0)
+		var body := lp.process(n) * exp(-t / 0.05) + hi.process(n) * exp(-t / 0.03) * 0.35
+		buf[i] = (body + sin(TAU * 62.0 * t) * exp(-t / 0.04) * thump) * minf(1.0, t / 0.004)
+	return buf
+
+
+## One steam-engine chuff: a breathy burst with a low thump.
+static func chuff(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	return finish(chuff_raw(r, 0.6), SR, 0.8, 2.0, 20.0)
+
+
+## Water thrown over someone: a slap of noise, then a swirling, bubbling slosh and drips.
+static func splash(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _buf(0.75, SR)
+	var bp := Biquad.new().bandpass(1800.0, 0.6, SR)
+	var hi := Biquad.new().bandpass(5000.0, 0.7, SR)
+	for i in buf.size():
+		var t := float(i) / SR
+		var n := r.randf_range(-1.0, 1.0)
+		var slap := (bp.process(n) * 0.9 + hi.process(n) * 0.4) * exp(-t / 0.07)
+		var swirl := bp.process(n) * 0.18 * (0.5 + 0.5 * sin(TAU * 7.0 * t)) * exp(-t / 0.3)
+		buf[i] = (slap + swirl) * minf(1.0, t / 0.002)
+	for b in r.randi_range(4, 6):
+		_add(buf, _bubble(r.randf_range(350.0, 900.0), r.randf_range(1.5, 3.0), r.randf_range(0.06, 0.12)),
+			int(r.randf_range(0.08, 0.6) * SR), r.randf_range(0.2, 0.45))
+	return finish(buf, SR)
+
+
+## Heavy signal lever thrown: iron clunk with a low thump, then a short wire rattle.
+static func lever_clunk(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _buf(0.55, SR)
+	_add(buf, _wood(r, r.randf_range(110.0, 150.0), r.randf_range(380.0, 480.0)), 0, 1.3)
+	var ring := Biquad.new().bandpass(r.randf_range(1500.0, 1900.0), 14.0, SR)
+	for i in int(0.12 * SR):
+		var t := float(i) / SR
+		buf[i] += ring.process(r.randf_range(-1.0, 1.0) * 5.0) * exp(-t / 0.04) * 0.5
+	# wire rattle: a run of fine ticks through a thin resonance
+	for k in 7:
+		var at := int((0.1 + k * r.randf_range(0.028, 0.04)) * SR)
+		var wire := Biquad.new().bandpass(r.randf_range(3200.0, 5200.0), 20.0, SR)
+		var tick := _buf(0.06, SR)
+		for i in tick.size():
+			var exc := r.randf_range(-1.0, 1.0) if i < int(0.0006 * SR) else 0.0
+			tick[i] = wire.process(exc * 6.0) * exp(-float(i) / (0.015 * SR))
+		_add(buf, tick, at, 0.45 * pow(0.85, k))
+	return finish(buf, SR)
+
+
+## Split-flap departures board: a rapid cascade of dry clicks that thins out.
+static func flap_board(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _buf(0.7, SR)
+	var t_at := 0.0
+	var gap := 0.012
+	var n := r.randi_range(26, 32)
+	for k in n:
+		var f := r.randf_range(1800.0, 3200.0)
+		var ring := Biquad.new().bandpass(f, 6.0, SR)
+		var click := _buf(0.025, SR)
+		for i in click.size():
+			var exc := r.randf_range(-1.0, 1.0) if i < int(0.0005 * SR) else 0.0
+			click[i] = ring.process(exc * 5.0) * exp(-float(i) / (0.005 * SR))
+		_add(buf, click, int(t_at * SR), r.randf_range(0.4, 1.0))
+		t_at += gap + r.randf_range(0.0, 0.012)
+		gap *= 1.035
+	# final settling clack
+	_add(buf, _wood(r, 600.0, 1500.0), int(minf(t_at + 0.04, 0.55) * SR), 0.5)
+	return finish(buf, SR)
 # =========================================================================== the fête
 
 ## Tuba "oom": a low, round brass note with its octave so it carries on small speakers.

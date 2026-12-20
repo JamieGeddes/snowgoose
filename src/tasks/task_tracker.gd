@@ -4,6 +4,11 @@ extends RefCounted
 ## No nodes, no signals to Events: `handle_fact` returns the events that happened so the
 ## TaskManager autoload (or a test) can act on them.
 ##
+## "Unlocked" records how far the player has got by finishing levels in order (the first level,
+## then each next one when the previous is completed). It restricts nothing: any level can be
+## chosen from the level select and its tasks count. It only decides where title "Play" resumes
+## and which level the select highlights first. It stays in the save for compatibility.
+##
 ## Event dictionaries: {type = &"task_completed" | &"task_revealed" | &"level_completed"
 ## | &"level_unlocked", id = StringName}.
 
@@ -82,8 +87,8 @@ func is_level_complete(level_id: StringName) -> bool:
 	return true
 
 
-## Opens a level without completing the one before (dev runs and tests that start mid-game).
-## Returns true if it was locked.
+## Marks a level as reached without completing the one before (dev runs and tests that start
+## mid-game). Returns true if it was not reached yet.
 func unlock(level_id: StringName) -> bool:
 	if level_id == &"" or level_id in _unlocked or not level_id in level_order:
 		return false
@@ -143,8 +148,6 @@ func handle_fact(fact_name: StringName, data: Dictionary) -> Array[Dictionary]:
 		if _completed.has(id):
 			continue
 		var def: TaskDef = _defs[id]
-		if not is_level_unlocked(def.level_id):
-			continue
 		if def.hidden and not _revealed.has(id):
 			continue
 		if _apply(def, fact_name, data):

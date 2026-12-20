@@ -194,7 +194,7 @@ func _build_level() -> void:
 	_build_tombola()
 	_build_villagers()
 	Events.honked.connect(_on_honked)
-	# Back through the arch to the station; harmless while the station has no scene (Game ignores it).
+	# Back through the arch to the station.
 	add_exit(&"station", mpos(&"StationBeyond") + Vector3(0, 1.0, 0), Vector3(2.4, 2.0, 0.8), 0.0, false)
 
 

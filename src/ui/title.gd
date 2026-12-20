@@ -1,6 +1,10 @@
 class_name TitleScreen
 extends Control
 ## Title screen: game name, "Press A to start" with a code-drawn glyph, falling snow.
+## Pressing start opens the level select: every level with a scene can be chosen, in any order,
+## with a tick on completed ones. Focus starts on the level "Play" would resume; cancel goes back.
+## Opens straight on the select after Game.go_to_level_select(), or with the user arg
+## `--level-select` (for screenshots).
 
 const UI_THEME := preload("res://src/ui/theme.tres")
 const SKY := Color("BFE3F5")
@@ -8,6 +12,11 @@ const SNOW := Color("F4F7FB")
 const SNOW_SHADOW := Color("C9D6EA")
 const PINE := Color("2F6B4A")
 const INK := Color("26222B")
+const PAPER := Color("FBF3DC")
+const TEAL := Color("2B6F8A")
+const HAT_GREEN := Color("4C9A3F")
+const TITLE_SIZE := 190
+const TITLE_SIZE_SELECT := 128
 const FLAKES := 70
 
 @export_file("*.tscn") var next_scene := "res://src/levels/01_pond/pond_level.tscn"
@@ -16,6 +25,12 @@ var _flakes: Array[Dictionary] = []
 var _icon: GlyphIcon
 var _title: Label
 var _prompt_row: HBoxContainer
+var _press_parts: Array[Control] = []
+var _select: PanelContainer
+var _level_buttons: Array[Button] = []
+var _accept_icon: GlyphIcon
+var _back_icon: GlyphIcon
+var _selecting := false
 var _use_pad := false
 var _starting := false
 var _time := 0.0
@@ -38,6 +53,12 @@ func _ready() -> void:
 		_refresh_glyph())
 	_refresh_glyph()
 	resized.connect(queue_redraw)
+	var game := get_node_or_null("/root/Game")
+	var want_select := "--level-select" in OS.get_cmdline_user_args()
+	if game != null and bool(game.call("take_level_select_request")):
+		want_select = true
+	if want_select and game != null:
+		open_level_select()
 
 
 func _build() -> void:
@@ -51,7 +72,7 @@ func _build() -> void:
 	_title = Label.new()
 	_title.text = "Snow Goose"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 190)
+	_title.add_theme_font_size_override("font_size", TITLE_SIZE)
 	_title.add_theme_color_override("font_color", Color("FBFAF5"))
 	_title.add_theme_color_override("font_outline_color", INK)
 	_title.add_theme_constant_override("outline_size", 24)
@@ -68,6 +89,7 @@ func _build() -> void:
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0, 90)
 	v.add_child(spacer)
+	_press_parts.assign([sub, spacer])
 	_prompt_row = HBoxContainer.new()
 	_prompt_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_prompt_row.add_theme_constant_override("separation", 20)
@@ -83,6 +105,149 @@ func _build() -> void:
 	b.text = "to start"
 	b.add_theme_font_size_override("font_size", 56)
 	_prompt_row.add_child(b)
+	_press_parts.append(_prompt_row)
+	_select = _build_select()
+	_select.visible = false
+	v.add_child(_select)
+
+
+func _build_select() -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	panel.add_child(box)
+	var head := Label.new()
+	head.text = "Choose a level"
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_theme_font_size_override("font_size", 60)
+	head.add_theme_color_override("font_color", TEAL)
+	box.add_child(head)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 14)
+	box.add_child(list)
+	var hints := HBoxContainer.new()
+	hints.alignment = BoxContainer.ALIGNMENT_CENTER
+	hints.add_theme_constant_override("separation", 16)
+	box.add_child(hints)
+	_accept_icon = GlyphIcon.new()
+	_accept_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hints.add_child(_accept_icon)
+	hints.add_child(_hint_label("Play"))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(36, 0)
+	hints.add_child(gap)
+	_back_icon = GlyphIcon.new()
+	_back_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hints.add_child(_back_icon)
+	hints.add_child(_hint_label("Back"))
+	panel.set_meta(&"list", list)
+	return panel
+
+
+func _hint_label(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 40)
+	return l
+
+
+## Rebuilds the level rows from Game.level_select_entries() and returns the default row index.
+func _fill_levels() -> int:
+	var list: VBoxContainer = _select.get_meta(&"list")
+	for c in list.get_children():
+		c.queue_free()
+	_level_buttons.clear()
+	var game := get_node("/root/Game")
+	var entries: Array[Dictionary] = []
+	entries.assign(game.call("level_select_entries"))
+	for i in entries.size():
+		var e: Dictionary = entries[i]
+		var btn := _level_button(i + 1, e)
+		list.add_child(btn)
+		_level_buttons.append(btn)
+	var playable := _level_buttons.filter(func(b: Button) -> bool: return not b.disabled)
+	if playable.size() > 1:
+		(playable[0] as Button).focus_neighbor_top = (playable[-1] as Button).get_path()
+		(playable[-1] as Button).focus_neighbor_bottom = (playable[0] as Button).get_path()
+	return LevelFlow.select_default(entries, game.call("resume_level"))
+
+
+func _level_button(n: int, e: Dictionary) -> Button:
+	var btn := Button.new()
+	btn.text = "%d   %s" % [n, e.name]
+	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn.custom_minimum_size = Vector2(900, 88)
+	btn.set_meta(&"level_id", e.id)
+	if e.playable:
+		btn.focus_mode = Control.FOCUS_ALL
+		btn.pressed.connect(func() -> void: _choose(e.id))
+	else:
+		btn.disabled = true
+		btn.focus_mode = Control.FOCUS_NONE
+		var off := StyleBoxFlat.new()
+		off.bg_color = SNOW_SHADOW
+		off.border_color = Color(INK, 0.35)
+		off.set_border_width_all(4)
+		off.border_width_bottom = 8
+		off.set_corner_radius_all(28)
+		off.content_margin_left = 36.0
+		off.content_margin_right = 36.0
+		off.content_margin_top = 14.0
+		off.content_margin_bottom = 14.0
+		btn.add_theme_stylebox_override("disabled", off)
+		btn.add_theme_color_override("font_disabled_color", Color(INK, 0.55))
+		var soon := Label.new()
+		soon.text = "Coming soon"
+		soon.add_theme_font_size_override("font_size", 34)
+		soon.add_theme_color_override("font_color", Color(INK, 0.6))
+		soon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		soon.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+		soon.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		soon.offset_right = -36.0
+		soon.offset_bottom = -4.0  # the button's thicker bottom border
+		btn.add_child(soon)
+	if e.complete:
+		var tick := TickMark.new()
+		tick.ink = HAT_GREEN
+		tick.line_width = 9.0
+		tick.custom_minimum_size = Vector2(52, 52)
+		tick.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+		tick.offset_left = -36.0 - 52.0
+		tick.offset_right = -36.0
+		tick.offset_top = -26.0
+		tick.offset_bottom = 26.0
+		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(tick)
+	return btn
+
+
+func open_level_select() -> void:
+	if _selecting or _starting:
+		return
+	_selecting = true
+	for c in _press_parts:
+		c.visible = false
+	_title.add_theme_font_size_override("font_size", TITLE_SIZE_SELECT)
+	_select.visible = true
+	var i := _fill_levels()
+	if i >= 0:
+		_level_buttons[i].grab_focus.call_deferred()
+
+
+func close_level_select() -> void:
+	if not _selecting or _starting:
+		return
+	_selecting = false
+	_select.visible = false
+	_title.add_theme_font_size_override("font_size", TITLE_SIZE)
+	for c in _press_parts:
+		c.visible = true
+	get_viewport().gui_release_focus()
+
+
+func is_level_select_open() -> bool:
+	return _selecting
 
 
 func _refresh_glyph() -> void:
@@ -94,6 +259,8 @@ func _refresh_glyph() -> void:
 			if joy == "":
 				joy = "Xbox Controller"
 	_icon.set_glyph(Glyphs.glyph_for(&"grab", joy), 76.0)
+	_accept_icon.set_glyph(Glyphs.glyph_for(&"grab", joy), 60.0)
+	_back_icon.set_glyph(Glyphs.glyph_for(&"ui_cancel", joy), 60.0)
 
 
 func _process(delta: float) -> void:
@@ -155,18 +322,43 @@ func _input(event: InputEvent) -> void:
 		_refresh_glyph()
 	if _starting or event.is_echo():
 		return
+	if _selecting:
+		if event.is_action_pressed(&"grab") or event.is_action_pressed(&"ui_accept"):
+			get_viewport().set_input_as_handled()
+			var focused := get_viewport().gui_get_focus_owner()
+			if focused in _level_buttons and not (focused as Button).disabled:
+				_choose(focused.get_meta(&"level_id"))
+		elif event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"flap"):
+			# Flap is the cancel the Back glyph shows (F on keyboard; B on pad is both).
+			get_viewport().set_input_as_handled()
+			close_level_select()
+		return
 	if event.is_action_pressed(&"grab") or event.is_action_pressed(&"ui_accept"):
 		get_viewport().set_input_as_handled()
 		start_game()
 
 
+## "Press to start": opens the level select (or, without the Game autoload, loads next_scene).
 func start_game() -> void:
 	if _starting:
 		return
 	var use_game := has_node("/root/Game")
-	if not use_game and not ResourceLoader.exists(next_scene):
+	if use_game:
+		open_level_select()
+		return
+	if not ResourceLoader.exists(next_scene):
 		push_warning("Title: next scene missing: %s" % next_scene)
 		return
+	_fade_out(func() -> void: get_tree().change_scene_to_file(next_scene))
+
+
+func _choose(level_id: StringName) -> void:
+	if _starting:
+		return
+	_fade_out(func() -> void: get_node("/root/Game").call("start_level", level_id))
+
+
+func _fade_out(then: Callable) -> void:
 	_starting = true
 	var fade := ColorRect.new()
 	fade.color = Color(SKY, 0.0)
@@ -174,8 +366,4 @@ func start_game() -> void:
 	add_child(fade)
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.4)
-	tw.tween_callback(func() -> void:
-		if use_game:
-			get_node("/root/Game").call("play")
-		else:
-			get_tree().change_scene_to_file(next_scene))
+	tw.tween_callback(then)

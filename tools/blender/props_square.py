@@ -676,7 +676,7 @@ def lectern():
 	parts += top
 	parts.append(H.yz_prism("cheek_l", [(-0.17, 0.98), (0.17, 0.98), (0.17, 1.03), (-0.17, 1.15)], 0.03, -0.215, dark, bevel=0.008))
 	parts.append(H.yz_prism("cheek_r", [(-0.17, 0.98), (0.17, 0.98), (0.17, 1.03), (-0.17, 1.15)], 0.03, 0.215, dark, bevel=0.008))
-	L.join("lectern", parts)
+	L.join("fete_lectern", parts)
 
 
 def speech_notes():
@@ -1632,7 +1632,7 @@ BUILDERS = {
 	"switch_box": switch_box,
 	"switch_lever": switch_lever,
 	"dais": dais,
-	"lectern": lectern,
+	"fete_lectern": lectern,
 	"speech_notes": speech_notes,
 	"scissors": scissors,
 	"scissors_stand": scissors_stand,
