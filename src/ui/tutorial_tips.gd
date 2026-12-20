@@ -12,6 +12,9 @@ const INK := Color("26222B")
 const HOLD_TO_LEARN := 0.5
 
 var coach: TutorialCoach
+## While true (the HUD's controls bar is up) no tip shows and the coach's clock stands still,
+## but using a control still counts, so it is not taught afterwards.
+var waiting := false
 var _pill: PanelContainer
 var _icon: GlyphIcon
 var _label: Label
@@ -91,7 +94,7 @@ func _process(raw_delta: float) -> void:
 	_track(&"look", Input.get_vector(&"look_left", &"look_right", &"look_up", &"look_down").length() > 0.3, delta)
 	_track(&"sneak", Input.is_action_pressed(&"sneak"), delta)
 	_track(&"run", Input.is_action_pressed(&"run"), delta)
-	if coach.update(delta):
+	if not waiting and coach.update(delta):
 		_show(coach.current)
 	_save_new()
 

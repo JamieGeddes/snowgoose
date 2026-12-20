@@ -58,7 +58,7 @@ static func tip(id: StringName) -> Dictionary:
 	return {}
 
 
-## True while a sequenced tip is still to come (the HUD's start-of-level controls bar steps aside).
+## True while a sequenced tip is still to come.
 func has_intro_left() -> bool:
 	for t in TIPS:
 		if t.has("after") and not done.has(t.id):

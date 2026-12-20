@@ -1,8 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## In-game HUD: to-do note, task toasts, button prompt, first-seconds controls hint, and on the
-## Frozen Pond the control tips (TutorialTips), which stand in for the controls hint while they
-## still have an introduction to give.
+## Frozen Pond the control tips (TutorialTips), which start once the controls hint has gone.
 ## Builds its widgets in _ready; the pause menu and level-complete card are child scenes.
 
 const UI_THEME := preload("res://src/ui/theme.tres")
@@ -399,9 +398,6 @@ func _build_hints() -> void:
 func _start_hint_timer() -> void:
 	if _hint_tween:
 		_hint_tween.kill()
-	if _tips != null and _tips.coach.has_intro_left():
-		_hints.visible = false
-		return
 	_hints.visible = true
 	_hints.modulate.a = 1.0
 	var tw := create_tween()
@@ -409,6 +405,12 @@ func _start_hint_timer() -> void:
 	tw.tween_interval(HINT_SECONDS)
 	tw.tween_property(_hints, "modulate:a", 0.0, 1.0)
 	tw.tween_callback(func() -> void: _hints.visible = false)
+	# The tips share the bottom of the screen with the bar, so they wait for it.
+	if _tips != null:
+		_tips.waiting = true
+		tw.tween_callback(func() -> void:
+			if _tips != null:
+				_tips.waiting = false)
 
 
 # ---------------------------------------------------------------------- tips
