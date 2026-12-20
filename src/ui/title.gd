@@ -49,7 +49,7 @@ func _build() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	centre.add_child(v)
 	_title = Label.new()
-	_title.text = "Goose 2"
+	_title.text = "Snow Goose"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 190)
 	_title.add_theme_color_override("font_color", Color("FBFAF5"))
