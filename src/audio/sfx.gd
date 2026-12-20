@@ -242,6 +242,8 @@ func _start_ambience() -> void:
 	_music_player.bus = MUSIC_BUS
 	_music_player.stream = gen
 	_music_player.volume_db = -3.0
+	# The web build plays streams as samples by default, which a generator cannot be.
+	_music_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(_music_player)
 	_music_player.play()
 	_music_playback = _music_player.get_stream_playback() as AudioStreamGeneratorPlayback

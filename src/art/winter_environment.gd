@@ -31,6 +31,21 @@ func _ready() -> void:
 	_snow.emitting = snow_enabled
 	_snow.visible = snow_enabled
 	world_environment.environment.ssao_enabled = ambient_occlusion
+	_move_ambient_into_shaders()
+
+
+## On the Compatibility renderer (the web build) the toon shaders add the ambient light
+## themselves (see `toon_ambient` in toon_light.gdshaderinc), so the engine's is switched off.
+func _move_ambient_into_shaders() -> void:
+	var ambient := Vector3.ZERO
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		# The environment is shared between levels: change a copy, not the resource.
+		var env := world_environment.environment.duplicate() as Environment
+		var c := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
+		ambient = Vector3(c.r, c.g, c.b)
+		env.ambient_light_energy = 0.0
+		world_environment.environment = env
+	RenderingServer.global_shader_parameter_set(&"toon_ambient", ambient)
 
 
 func _process(_delta: float) -> void:
