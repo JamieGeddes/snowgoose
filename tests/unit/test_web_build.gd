@@ -5,14 +5,13 @@ const InputSetupScript := preload("res://src/core/input_setup.gd")
 const SettingsScript := preload("res://src/core/settings.gd")
 
 
-func test_web_sneak_avoids_ctrl() -> void:
-	# Ctrl+W closes a browser tab, and W is "move forward".
-	assert_does_not_have(InputSetupScript.sneak_keys(true), KEY_CTRL)
-	assert_has(InputSetupScript.sneak_keys(true), KEY_C)
-
-
-func test_desktop_sneak_keeps_ctrl_first() -> void:
-	assert_eq(InputSetupScript.sneak_keys(false), [KEY_CTRL, KEY_C])
+func test_sneak_is_c_alone_everywhere() -> void:
+	# Ctrl+W closes a browser tab (W is "move forward"); on a Mac Ctrl+arrow switches desktops.
+	var keys: Array[Key] = []
+	for ev in InputMap.action_get_events(&"sneak"):
+		if ev is InputEventKey:
+			keys.append((ev as InputEventKey).physical_keycode)
+	assert_eq(keys, [KEY_C])
 
 
 func test_web_pause_has_a_key_the_browser_does_not_take() -> void:

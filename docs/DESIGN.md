@@ -313,8 +313,8 @@ What differs from the desktop build, and why:
   start-up, the loading page stays up for about four seconds after the download on an M4 Air.
 - Audio: mixed by the engine (`audio/general/default_playback_type.web=0`), as on desktop. The web default
   of browser "samples" drops the bus reverb and limiter and left the wind bed silent.
-- Keys: sneak is C only (Ctrl+W would close the tab) and pause is P or Escape (Escape also leaves
-  fullscreen). Controllers use the same mapping as desktop but have not been tested in a browser.
+- Keys: pause is P or Escape (Escape also leaves fullscreen). Sneak is C alone, on desktop too (Ctrl+W
+  would close the tab, and on a Mac Ctrl+arrow switches desktops). Controllers use the same mapping as desktop but have not been tested in a browser.
 - Pause menu settings: "Fullscreen" replaces "VSync", which the browser owns.
 - Page: `tools/web/shell.html` is the loading screen (title, progress bar, key list).
 - Saves and settings live in the browser's IndexedDB for the site, so they are per browser.

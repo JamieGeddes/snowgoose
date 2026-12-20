@@ -54,7 +54,7 @@ the tree lights early and cut the ribbon to open the fête.
 | Grab / drop | A            | Space              | Space              |
 | Honk        | X            | H                  | H                  |
 | Flap        | B            | F                  | F                  |
-| Sneak       | Left trigger | Ctrl / C           | C                  |
+| Sneak       | Left trigger | C                  | C                  |
 | Run         | Right trigger| Shift              | Shift              |
 | To-do list  | Y            | Tab                | Tab                |
 | Pause       | Start        | Escape             | P / Escape         |
