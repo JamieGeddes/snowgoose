@@ -16,6 +16,7 @@ var _page: StringName = &"main"
 var _scale_slider: HSlider
 var _scale_value: Label
 var _vsync_button: Button
+var _fullscreen_button: Button
 var _open := false
 var _tween: Tween
 
@@ -62,6 +63,12 @@ func _build() -> void:
 	st.add_child(_build_scale_row())
 	_vsync_button = _add_button(st, "VSync: On", _on_vsync_pressed)
 	_vsync_button.toggle_mode = false
+	if OS.has_feature("web"):
+		# The browser owns vsync; what a player wants there is to fill the screen.
+		_vsync_button.visible = false
+		_fullscreen_button = _add_button(st, "Fullscreen: Off", _on_fullscreen_pressed)
+		# Entering or leaving fullscreen resizes the window.
+		get_window().size_changed.connect(_refresh_fullscreen_label)
 	_add_button(st, "Back", func() -> void: _show_page(&"main"))
 
 	var cf := _page_box(&"confirm")
@@ -185,6 +192,24 @@ func _sync_settings_widgets() -> void:
 	_scale_slider.set_value_no_signal(best)
 	_scale_value.text = _step_text(best)
 	_vsync_button.text = "VSync: " + ("On" if vsync else "Off")
+	_refresh_fullscreen_label()
+
+
+func _is_fullscreen() -> bool:
+	return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+
+
+## Web only. A browser grants fullscreen only from inside an input event, which a button press
+## is, and may still refuse; the player can also leave it with Escape. So the label follows the
+## window's real mode (see `_refresh_fullscreen_label`) instead of assuming the request worked.
+func _on_fullscreen_pressed() -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if _is_fullscreen()
+			else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+func _refresh_fullscreen_label() -> void:
+	if _fullscreen_button:
+		_fullscreen_button.text = "Fullscreen: " + ("On" if _is_fullscreen() else "Off")
 
 
 func _on_scale_changed(v: float) -> void:

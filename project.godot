@@ -6,7 +6,16 @@ config_version=5
 config/name="Snow Goose"
 ; One-line switch: res://src/ui/title.tscn (title) or res://src/levels/01_pond/pond_level.tscn (straight into the level).
 run/main_scene="res://src/ui/title.tscn"
+; The web page shows its own loading screen (tools/web/shell.html); keep the engine's splash plain sky.
+boot_splash/bg_color.web=Color(0.749, 0.89, 0.961, 1)
+boot_splash/show_image.web=false
 config/features=PackedStringArray("4.7", "Forward Plus")
+
+[audio]
+
+; The web default plays sounds as browser "samples", which skips the bus reverb and limiter and
+; left the wind bed silent. Mix in the engine instead, as the desktop build does.
+general/default_playback_type.web=0
 
 [autoload]
 
@@ -44,6 +53,10 @@ renderer/rendering_method.web="gl_compatibility"
 
 anti_aliasing/quality/msaa_3d=0
 anti_aliasing/quality/screen_space_aa=1
+; Compatibility (the web build) has no screen-space AA: it uses MSAA instead, which Settings
+; raises to 4x on canvases small enough to afford it.
+anti_aliasing/quality/msaa_3d.web=1
+anti_aliasing/quality/screen_space_aa.web=0
 
 [shader_globals]
 

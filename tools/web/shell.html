@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<!--
+	Page shell for the web export (export_presets.cfg: html/custom_html_shell).
+	Godot's default shell with a Snow Goose loading screen in place of the engine splash.
+	The $GODOT_* placeholders are filled in by the exporter.
+-->
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="description" content="Snow Goose: a snowy little menace. A stealth-mischief game in five levels.">
+		<meta name="theme-color" content="#BFE3F5">
+		<title>$GODOT_PROJECT_NAME</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: #26222B;
+	background-color: #BFE3F5;
+	overflow: hidden;
+	touch-action: none;
+	font-family: 'Avenir Next', 'Nunito', 'Segoe UI', 'Noto Sans', Arial, sans-serif;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(#BFE3F5 0%, #BFE3F5 62%, #C9D6EA 62%, #F4F7FB 100%);
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	gap: 1.2rem;
+	visibility: hidden;
+	text-align: center;
+}
+
+#status h1 {
+	margin: 0;
+	font-size: clamp(3rem, 11vw, 9rem);
+	font-weight: 800;
+	line-height: 1;
+	color: #FBFAF5;
+	-webkit-text-stroke: 0.09em #26222B;
+	paint-order: stroke fill;
+	text-shadow: 0.03em 0.08em 0 rgba(38, 34, 43, 0.35);
+}
+
+#status .tagline {
+	margin: 0;
+	font-size: clamp(1.1rem, 2.4vw, 2rem);
+	font-weight: 600;
+	color: #2B6F8A;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	appearance: none;
+	-webkit-appearance: none;
+	width: min(60%, 32rem);
+	height: 1.4rem;
+	margin-top: 1.5rem;
+	border: 0.22rem solid #26222B;
+	border-radius: 1rem;
+	background: #FBF3DC;
+	overflow: hidden;
+}
+
+#status-progress::-webkit-progress-bar {
+	background: #FBF3DC;
+}
+
+#status-progress::-webkit-progress-value {
+	background: #E3B341;
+}
+
+#status-progress::-moz-progress-bar {
+	background: #E3B341;
+}
+
+#status .keys {
+	margin: 1rem 1.5rem 0;
+	padding: 0;
+	list-style: none;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5rem 1.4rem;
+	max-width: 46rem;
+	font-size: clamp(0.9rem, 1.5vw, 1.15rem);
+	font-weight: 600;
+}
+
+#status kbd {
+	display: inline-block;
+	margin-right: 0.35rem;
+	padding: 0.1rem 0.5rem;
+	border: 0.14rem solid #26222B;
+	border-radius: 0.45rem;
+	background: #FBF3DC;
+	font: inherit;
+}
+
+#status-notice {
+	background-color: #FBF3DC;
+	border: 0.22rem solid #C4553F;
+	border-radius: 1rem;
+	line-height: 1.4;
+	margin: 0 2rem;
+	padding: 1rem 1.5rem;
+	z-index: 1;
+}
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Snow Goose needs JavaScript to run.
+		</noscript>
+
+		<div id="status">
+			<h1>Snow Goose</h1>
+			<p class="tagline">A snowy little menace</p>
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+			<ul class="keys">
+				<li><kbd>WASD</kbd>Move</li>
+				<li><kbd>IJKL</kbd>Camera</li>
+				<li><kbd>Space</kbd>Grab</li>
+				<li><kbd>H</kbd>Honk</li>
+				<li><kbd>F</kbd>Flap</li>
+				<li><kbd>C</kbd>Sneak</li>
+				<li><kbd>Shift</kbd>Run</li>
+				<li><kbd>Tab</kbd>To-do list</li>
+				<li><kbd>P</kbd>Pause</li>
+			</ul>
+		</div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		const missingMsg = 'Snow Goose cannot start: this browser is missing\n';
+		displayFailureNotice(missingMsg + missing.join('\n'));
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>

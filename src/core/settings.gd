@@ -18,6 +18,9 @@ const RENDER_SCALE_MIN := 0.5
 const RENDER_SCALE_STEPS: Array[float] = [0.5, 0.67, 0.75, 0.85, 1.0]
 const DEFAULT_RENDER_SCALE := 1.0
 const DEFAULT_VSYNC := true
+## Compatibility renderer only: the most 3D pixels per frame that still get 4x MSAA (a little
+## over 1080p). Larger canvases, such as a Retina or 4K screen, get 2x.
+const MSAA_4X_MAX_PIXELS := 2_600_000
 
 var render_scale := DEFAULT_RENDER_SCALE
 var vsync := DEFAULT_VSYNC
@@ -26,6 +29,7 @@ var vsync := DEFAULT_VSYNC
 func _ready() -> void:
 	_load()
 	_apply()
+	get_window().size_changed.connect(_apply_msaa)
 
 
 func set_render_scale(value: float) -> void:
@@ -53,12 +57,27 @@ func reset_to_defaults() -> void:
 func _apply() -> void:
 	var vp := get_viewport()
 	vp.scaling_3d_scale = render_scale
-	# Bilinear at native scale costs nothing; FSR only when actually upscaling.
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if render_scale >= 0.999 \
-			else Viewport.SCALING_3D_MODE_FSR
+	# Bilinear at native scale costs nothing; FSR only when actually upscaling, and only where
+	# the renderer has it (Compatibility, the web build, does not).
+	var fsr := render_scale < 0.999 and RenderingServer.get_current_rendering_method() != "gl_compatibility"
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fsr else Viewport.SCALING_3D_MODE_BILINEAR
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(
 				DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	_apply_msaa()
+
+
+## Compatibility (the web build) has no screen-space AA, so it relies on MSAA, sized to the canvas.
+## Forward+ keeps the project's own anti-aliasing settings.
+func _apply_msaa() -> void:
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		return
+	get_viewport().msaa_3d = compatibility_msaa(get_window().size, render_scale)
+
+
+static func compatibility_msaa(window_size: Vector2i, scale: float) -> Viewport.MSAA:
+	var pixels := float(window_size.x) * float(window_size.y) * scale * scale
+	return Viewport.MSAA_4X if pixels <= MSAA_4X_MAX_PIXELS else Viewport.MSAA_2X
 
 
 func _load() -> void:
