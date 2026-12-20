@@ -1,5 +1,5 @@
 extends GutTest
-## Every Level 2 and Level 3 villager model must carry the shared animation set and attachment bones.
+## Every Level 2, 3 and 5 villager model must carry the shared animation set and attachment bones.
 
 const MODELS: Array[String] = [
 	"res://assets/villagers/baker.glb",
@@ -10,6 +10,10 @@ const MODELS: Array[String] = [
 	"res://assets/villagers/sledger.glb",
 	"res://assets/villagers/sculptor.glb",
 	"res://assets/villagers/fort_builder.glb",
+	"res://assets/villagers/mayor.glb",
+	"res://assets/villagers/tuba_player.glb",
+	"res://assets/villagers/cake_judge.glb",
+	"res://assets/villagers/tombola_keeper.glb",
 ]
 ## Level 3 models are imported with `villager_import.gd`, like the Level 1 trio.
 const HILL_MODELS: Array[String] = [
