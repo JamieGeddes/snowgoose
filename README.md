@@ -59,6 +59,9 @@ the tree lights early and cut the ribbon to open the fête.
 | To-do list  | Y            | Tab                | Tab                |
 | Pause       | Start        | Escape             | P / Escape         |
 
+The pause menu's **Controls** page shows this list in the game. On the Frozen Pond, short tips introduce
+the controls one at a time; they can be switched off under **Settings > Tips**.
+
 ## Running it
 
 Requires [Godot 4.7.2](https://godotengine.org) on your `PATH`.
