@@ -1,4 +1,4 @@
-# Goose 2
+# Snow Goose
 
 Controller-first 3D stealth-mischief game. Godot 4.7.2 (`godot` on PATH), GDScript, Forward+.
 Target: 4K TV at sofa distance, running on an M4 MacBook Air. Snowy town, five gated levels.

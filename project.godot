@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 
-config/name="Goose 2"
+config/name="Snow Goose"
 ; One-line switch: res://src/ui/title.tscn (title) or res://src/levels/01_pond/pond_level.tscn (straight into the level).
 run/main_scene="res://src/ui/title.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
