@@ -1,6 +1,7 @@
 class_name Hud
 extends CanvasLayer
-## In-game HUD: to-do note, task toasts, button prompt, first-seconds controls hint.
+## In-game HUD: to-do note, task toasts, button prompt, first-seconds controls hint, and on the
+## Frozen Pond the control tips (TutorialTips), which start once the controls hint has gone.
 ## Builds its widgets in _ready; the pause menu and level-complete card are child scenes.
 
 const UI_THEME := preload("res://src/ui/theme.tres")
@@ -37,6 +38,8 @@ var _hint_tween: Tween
 var _hint_icons: Array[GlyphIcon] = []
 var _hint_actions: Array[StringName] = []
 
+var _tips: TutorialTips
+
 var _use_pad := false
 
 
@@ -48,6 +51,10 @@ func _ready() -> void:
 	_build_toast()
 	_build_prompt()
 	_build_hints()
+	_sync_tips()
+	var settings := get_node_or_null("/root/Settings")
+	if settings != null and settings.has_signal(&"changed"):
+		settings.connect(&"changed", _sync_tips)
 	Events.task_completed.connect(_on_task_completed)
 	Events.task_revealed.connect(func(_id: StringName) -> void: _refresh_note())
 	Events.prompt_changed.connect(_on_prompt_changed)
@@ -398,6 +405,27 @@ func _start_hint_timer() -> void:
 	tw.tween_interval(HINT_SECONDS)
 	tw.tween_property(_hints, "modulate:a", 0.0, 1.0)
 	tw.tween_callback(func() -> void: _hints.visible = false)
+	# The tips share the bottom of the screen with the bar, so they wait for it.
+	if _tips != null:
+		_tips.waiting = true
+		tw.tween_callback(func() -> void:
+			if _tips != null:
+				_tips.waiting = false)
+
+
+# ---------------------------------------------------------------------- tips
+
+## Tips show on the pond only, and only while Settings.tips is on (switchable from the pause menu).
+func _sync_tips() -> void:
+	var settings := get_node_or_null("/root/Settings")
+	var on := settings != null and bool(settings.get(&"tips")) and _level_id() == &"pond"
+	if on and _tips == null:
+		_tips = TutorialTips.new(settings.get(&"tips_done"))
+		_safe.add_child(_tips)
+		_tips.set_joy_name(_joy_name())
+	elif not on and _tips != null:
+		_tips.queue_free()
+		_tips = null
 
 
 # --------------------------------------------------------------------- glyphs
@@ -419,6 +447,8 @@ func _on_joy_changed(_device: int, _connected: bool) -> void:
 
 func _refresh_glyphs() -> void:
 	var joy := _joy_name()
+	if _tips != null:
+		_tips.set_joy_name(joy)
 	for i in _hint_icons.size():
 		_hint_icons[i].set_glyph(Glyphs.glyph_for(_hint_actions[i], joy), 52.0)
 	if _prompt_label != null and _prompt_label.text != "":

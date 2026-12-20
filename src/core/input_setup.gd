@@ -2,7 +2,8 @@ extends Node
 ## Registers every input action in code so the controller map lives in one readable place.
 ## Actions: move_left/right/forward/back, look_left/right/up/down, grab, honk, run, sneak,
 ## flap, todo, pause, ui navigation uses Godot's built-in ui_* actions.
-## The web build swaps the keys a browser keeps for itself: see `sneak_keys` and `pause_keys`.
+## The web build swaps the keys a browser keeps for itself: see `pause_keys`. Sneak is C alone
+## everywhere: Ctrl+W closes a browser tab, and on a Mac Ctrl+arrow switches desktops.
 
 const DEADZONE := 0.2
 
@@ -17,17 +18,12 @@ func _enter_tree() -> void:
 	_axis(&"look_up", JOY_AXIS_RIGHT_Y, -1.0, [KEY_I])
 	_axis(&"look_down", JOY_AXIS_RIGHT_Y, 1.0, [KEY_K])
 	_axis(&"run", JOY_AXIS_TRIGGER_RIGHT, 1.0, [KEY_SHIFT])
-	_axis(&"sneak", JOY_AXIS_TRIGGER_LEFT, 1.0, sneak_keys(OS.has_feature("web")))
+	_axis(&"sneak", JOY_AXIS_TRIGGER_LEFT, 1.0, [KEY_C])
 	_button(&"grab", JOY_BUTTON_A, [KEY_SPACE])
 	_button(&"honk", JOY_BUTTON_X, [KEY_H])
 	_button(&"flap", JOY_BUTTON_B, [KEY_F])
 	_button(&"todo", JOY_BUTTON_Y, [KEY_TAB])
 	_button(&"pause", JOY_BUTTON_START, pause_keys(OS.has_feature("web")))
-
-
-## In a browser Ctrl+W closes the tab and Ctrl+S/D open dialogs, so sneak is C alone there.
-static func sneak_keys(web: bool) -> Array:
-	return [KEY_C] if web else [KEY_CTRL, KEY_C]
 
 
 ## A browser takes Escape to leave fullscreen, so the web build pauses on P first.

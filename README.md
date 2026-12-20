@@ -54,10 +54,13 @@ the tree lights early and cut the ribbon to open the fête.
 | Grab / drop | A            | Space              | Space              |
 | Honk        | X            | H                  | H                  |
 | Flap        | B            | F                  | F                  |
-| Sneak       | Left trigger | Ctrl / C           | C                  |
+| Sneak       | Left trigger | C                  | C                  |
 | Run         | Right trigger| Shift              | Shift              |
 | To-do list  | Y            | Tab                | Tab                |
 | Pause       | Start        | Escape             | P / Escape         |
+
+The pause menu's **Controls** page shows this list in the game. On the Frozen Pond, short tips introduce
+the controls one at a time; they can be switched off under **Settings > Tips**.
 
 ## Running it
 

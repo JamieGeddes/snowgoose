@@ -1,6 +1,6 @@
 extends Node
 ## Dev sandbox: instances the HUD and fakes events. Without args it loops a demo.
-## Optional user arg: --demo=todo|toast|prompt|pause|complete|hints
+## Optional user arg: --demo=todo|toast|prompt|pause|settings|controls|confirm|complete|hints
 
 const HUD := preload("res://src/ui/hud.tscn")
 
@@ -27,7 +27,7 @@ func _ready() -> void:
 			Events.task_completed.emit(&"pond_01_on_ice")
 		"prompt":
 			Events.prompt_changed.emit(&"grab", "Pick up fish")
-		"pause", "settings", "confirm":
+		"pause", "settings", "controls", "confirm":
 			Input.parse_input_event(_key(KEY_ESCAPE))
 			await get_tree().create_timer(0.3, true).timeout
 			if demo != "pause":

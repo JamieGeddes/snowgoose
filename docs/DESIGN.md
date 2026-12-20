@@ -31,6 +31,15 @@ Props to model: stool, fishing rod, bucket, fish, flask, radio, flat cap, earmuf
 service bell, hut sign, key ring, bench, snowman body, woodpile and logs, jetty, hut, gate and fence, lamp post,
 pine tree (3 sizes), snowbank, rocks, reeds, nest, crate, broom, sledge.
 
+Control tips (as built): once the start-of-level controls bar has faded (every level shows it, as players
+can start anywhere from the level select), the pond teaches one control at a time in a small pill at the
+bottom of the screen; controls used while the bar was up are not taught. The order: move, then look, the
+to-do list and honk, each a moment after the one before; sneak the first time a villager spots the goose
+and run the first time one gives chase (both only once the goose has moved). A tip goes as soon as the
+control is used, or after 9 s; a control already used is never taught, and tips done are remembered in
+user://settings.cfg. Switch them off, or back on to see them all again, under Pause > Settings > Tips.
+Pause > Controls lists every control.
+
 ## Moving between levels
 Each area is its own scene (the 4K frame budget is tight). Once a level's gate is open, walking through it
 loads the next area; the gate you arrived by leads back. Title "Play" resumes in the furthest unlocked area.
@@ -306,8 +315,8 @@ What differs from the desktop build, and why:
   start-up, the loading page stays up for about four seconds after the download on an M4 Air.
 - Audio: mixed by the engine (`audio/general/default_playback_type.web=0`), as on desktop. The web default
   of browser "samples" drops the bus reverb and limiter and left the wind bed silent.
-- Keys: sneak is C only (Ctrl+W would close the tab) and pause is P or Escape (Escape also leaves
-  fullscreen). Controllers use the same mapping as desktop but have not been tested in a browser.
+- Keys: pause is P or Escape (Escape also leaves fullscreen). Sneak is C alone, on desktop too (Ctrl+W
+  would close the tab, and on a Mac Ctrl+arrow switches desktops). Controllers use the same mapping as desktop but have not been tested in a browser.
 - Pause menu settings: "Fullscreen" replaces "VSync", which the browser owns.
 - Page: `tools/web/shell.html` is the loading screen (title, progress bar, key list).
 - Saves and settings live in the browser's IndexedDB for the site, so they are per browser.

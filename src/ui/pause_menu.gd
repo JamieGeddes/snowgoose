@@ -2,11 +2,20 @@ class_name PauseMenu
 extends CanvasLayer
 ## Pause overlay. Opened by the `pause` action; pauses the tree and keeps running itself.
 ## "Choose level" returns to the title's level select (Game.go_to_level_select).
-## Pages: main, settings, confirm-reset. Navigate with d-pad/stick, A accepts, B goes back.
+## Pages: main, controls, settings, confirm-reset. Navigate with d-pad/stick, A accepts, B goes back.
+## Controls lists every action with its controller button and keyboard key side by side, so it
+## needs no guess at which the player is using.
 
 const UI_THEME := preload("res://src/ui/theme.tres")
 const INK := Color("26222B")
 const PAPER := Color("FBF3DC")
+## Rows of the controls page: [action, what it does].
+const CONTROLS := [
+	[&"move", "Move"], [&"look", "Camera"], [&"grab", "Grab / drop"], [&"honk", "Honk"],
+	[&"flap", "Flap"], [&"sneak", "Sneak"], [&"run", "Run"], [&"todo", "To-do list"],
+	[&"pause", "Pause"]]
+## The pad style shown when no controller is connected.
+const DEFAULT_PAD := "Xbox Controller"
 
 var _root: Control
 var _dim: ColorRect
@@ -17,6 +26,8 @@ var _scale_slider: HSlider
 var _scale_value: Label
 var _vsync_button: Button
 var _fullscreen_button: Button
+var _tips_button: Button
+var _pad_icons: Array[GlyphIcon] = []
 var _open := false
 var _tween: Tween
 
@@ -54,6 +65,7 @@ func _build() -> void:
 	_add_button(main, "Resume", close)
 	_add_button(main, "Restart level", _on_restart)
 	_add_button(main, "Choose level", _on_choose_level)
+	_add_button(main, "Controls", func() -> void: _show_page(&"controls"))
 	_add_button(main, "Settings", func() -> void: _show_page(&"settings"))
 	_add_button(main, "Reset progress", func() -> void: _show_page(&"confirm"))
 	_add_button(main, "Quit to title", _on_quit)
@@ -69,7 +81,13 @@ func _build() -> void:
 		_fullscreen_button = _add_button(st, "Fullscreen: Off", _on_fullscreen_pressed)
 		# Entering or leaving fullscreen resizes the window.
 		get_window().size_changed.connect(_refresh_fullscreen_label)
+	_tips_button = _add_button(st, "Tips: On", _on_tips_pressed)
 	_add_button(st, "Back", func() -> void: _show_page(&"main"))
+
+	var ct := _page_box(&"controls")
+	ct.add_child(_title("Controls"))
+	ct.add_child(_build_controls_grid())
+	_add_button(ct, "Back", func() -> void: _show_page(&"main"))
 
 	var cf := _page_box(&"confirm")
 	cf.add_child(_title("Reset all progress?"))
@@ -106,6 +124,46 @@ func _add_button(parent: Control, text: String, cb: Callable) -> Button:
 	b.pressed.connect(cb)
 	parent.add_child(b)
 	return b
+
+
+func _build_controls_grid() -> Control:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 48)
+	grid.add_theme_constant_override("v_separation", 8)
+	for head in ["", "Controller", "Keyboard"]:
+		var l := Label.new()
+		l.text = head
+		l.add_theme_font_size_override("font_size", 32)
+		l.add_theme_color_override("font_color", Color("2B6F8A"))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grid.add_child(l)
+	for row in CONTROLS:
+		var l := Label.new()
+		l.text = row[1]
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(l)
+		var pad := GlyphIcon.new()
+		pad.set_meta(&"action", row[0])
+		pad.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		grid.add_child(pad)
+		_pad_icons.append(pad)
+		var key := GlyphIcon.new()
+		key.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		key.set_glyph(Glyphs.glyph_for(row[0], ""), 52.0)
+		grid.add_child(key)
+	_refresh_pad_glyphs()
+	return grid
+
+
+## Shows the connected controller's own buttons (Xbox, PlayStation or Nintendo), else Xbox.
+func _refresh_pad_glyphs() -> void:
+	var joy := DEFAULT_PAD
+	var pads := Input.get_connected_joypads()
+	if not pads.is_empty() and Input.get_joy_name(pads[0]) != "":
+		joy = Input.get_joy_name(pads[0])
+	for icon in _pad_icons:
+		icon.set_glyph(Glyphs.glyph_for(icon.get_meta(&"action"), joy), 52.0)
 
 
 func _build_scale_row() -> Control:
@@ -192,7 +250,22 @@ func _sync_settings_widgets() -> void:
 	_scale_slider.set_value_no_signal(best)
 	_scale_value.text = _step_text(best)
 	_vsync_button.text = "VSync: " + ("On" if vsync else "Off")
+	_refresh_tips_label()
 	_refresh_fullscreen_label()
+
+
+func _refresh_tips_label() -> void:
+	var s := _settings()
+	var on := s == null or bool(s.get("tips"))
+	_tips_button.text = "Tips: " + ("On" if on else "Off")
+
+
+## Frozen Pond control tips. Turning them back on shows every tip again.
+func _on_tips_pressed() -> void:
+	var s := _settings()
+	if s != null and s.has_method("set_tips"):
+		s.call("set_tips", not bool(s.get("tips")))
+	_refresh_tips_label()
 
 
 func _is_fullscreen() -> bool:
@@ -279,6 +352,8 @@ func _show_page(id: StringName, focus: bool = true) -> void:
 		_pages[k].visible = (k == id)
 	if id == &"settings":
 		_sync_settings_widgets()
+	elif id == &"controls":
+		_refresh_pad_glyphs()
 	_panel.reset_size()
 	if focus:
 		_focus_first.call_deferred()
