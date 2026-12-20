@@ -128,3 +128,43 @@ As built:
 - Final: the toboggan is the keeper's, so it has to be dragged the length of the hill and left behind the
   START banner while he is out of the way (shut in, for instance). It then slides off by itself. Before the
   final task is on the list it stops at the bottom; after, it bursts the station gate open.
+
+## Level 4: Railway Station
+A branch-line halt about 56 x 36 m between the town walls. Goose arrives through the hill arch at the
+north-east corner, where the toboggan lies nose-down in a drift. A single track runs east-west along the
+south side with a raised platform (0.5 m, a ramp at each end) on its north edge. The road to the Town Square
+crosses the track at a level crossing in the south-west corner; its gates stay shut across the road for as
+long as the train stands at the platform.
+
+Places: station building on the platform (ticket hatch, canopy, name board); a small train standing at the
+platform, facing west: tank engine, one carriage and an open-doored luggage van whose floor is level with
+the platform; semaphore signal with a ground lever frame; water crane with a pull chain beside the engine;
+platform clock; departures board; station master's lectern; bench; luggage trolley; an empty open suitcase
+left by the bench; coal bunker; buffer stop at the east end; tunnel mouth in the west wall.
+
+People:
+- Station master: paces the platform, checks the clock, writes at his lectern, inspects the engine by the
+  water crane, sets the signal and the departures board right. Owns the whistle (left on the lectern while
+  he is on his rounds). Chases hard.
+- Porter: wheels the trolley between the building and the luggage van, loads and unloads cases, stops for
+  a breather on a crate. Fetches luggage back out of the van.
+- Ticket clerk: sits behind the hatch, comes out to sweep the platform and fetch coal. Owns the roll of
+  tickets on the hatch counter. Shoos the goose off the counter.
+- Passenger: waits on the bench with a suitcase, a newspaper and a sandwich; gets up to read the board and
+  look down the line. Goes to the hatch to complain if the board says CANCELLED.
+
+Tasks:
+1. Stow away in the luggage van (goose enters the van)
+2. Pull the signal lever
+3. Blow the station master's whistle (honk with it in the beak)
+4. Load the passenger's suitcase into the luggage van
+5. Cancel the 4:15 on the departures board
+6. Give the station master a shower at the water crane (pull the chain while he inspects the engine)
+7. Pack the empty suitcase: a sandwich, a newspaper, a ticket
+Final: Send the train off (signal clear, then blow the whistle) so the crossing gates open
+
+Props to model: station building, platform edge section, track section, tank engine, carriage, luggage van,
+buffer stop, tunnel mouth, semaphore post and arm, lever frame and lever, water crane and chain, platform
+clock, departures board (on time and cancelled), lectern, luggage trolley, suitcase, open suitcase,
+newspaper, sandwich, ticket, ticket roll, whistle, station name board, coal bunker, crossing gate leaf
+and posts.
