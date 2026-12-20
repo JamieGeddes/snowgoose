@@ -1071,15 +1071,15 @@ def build_head(mb, body, skin, hair, ink, white):
 			mb.sweep([bc + tilt @ Vector((0, 0, R.z * 0.30)), bc + tilt @ Vector((0, 0, R.z * 0.30 + 0.022))],
 					 0.011, trim, H, seg=8, cap_rings=3)
 		elif s["hat"] == "peaked_cap":
-			# upright crown over a band, with a stiff forward peak (station master)
-			band_z = c.z + R.z * 0.52
-			band(band_z, 1.0, 0.034)
-			mb.blob((0, c.y - 0.004, band_z + 0.02), R, hat, H, seg=28, rings=16,
-					shape=dome(R.x * 1.06, R.y * 1.08, R.z * 0.58))
-			tilt = Matrix.Rotation(math.radians(-14), 3, "X")
-			mb.blob(Vector((0, c.y + R.y * 1.0, band_z + 0.01)), (R.x * 0.78, 0.09, 0.014), trim, H,
+			# tall ink crown over a narrow band, with a stiff ink peak below it (station master)
+			band_z = c.z + R.z * 0.42
+			mb.blob((0, c.y - 0.004, band_z), R, hat, H, seg=28, rings=16,
+					shape=dome(R.x * 1.10, R.y * 1.12, R.z * 0.95))
+			band(band_z + 0.004, 1.09, 0.021)
+			tilt = Matrix.Rotation(math.radians(-12), 3, "X")
+			mb.blob(Vector((0, c.y + R.y * 1.16, band_z - 0.015)), (R.x * 0.80, 0.105, 0.014), hat, H,
 					rot=tilt, seg=18, rings=8)
-			mb.blob(Vector((0, c.y + R.y * 1.04, band_z + 0.045)), (0.03, 0.012, 0.03), ("badge", MUSTARD), H,
+			mb.blob(Vector((0, c.y + R.y * 1.12, band_z + 0.012)), (0.032, 0.012, 0.026), ("badge", MUSTARD), H,
 					seg=12, rings=8)
 		else:  # flat_cap
 			tilt = Matrix.Rotation(math.radians(8), 3, "X")
