@@ -106,8 +106,6 @@ func test_final_completes_level_and_unlocks_next() -> void:
 	_add_level(&"market")
 	assert_true(tracker.is_level_unlocked(&"pond"))
 	assert_false(tracker.is_level_unlocked(&"market"))
-	# Market facts ignored while locked.
-	assert_eq(tracker.handle_fact(&"f", {n = 1, level = "market"}).size(), 0)
 	for i in range(1, 6):
 		tracker.handle_fact(&"f", {n = i, level = "pond"})
 	var events := tracker.handle_fact(&"gate", {level = "pond"})
@@ -169,9 +167,28 @@ func test_unlock_opens_a_later_level() -> void:
 	_add_level(&"pond")
 	_add_level(&"market")
 	assert_false(tracker.is_level_unlocked(&"market"))
-	assert_eq(tracker.handle_fact(&"f", {n = 1, level = "market"}).size(), 0, "locked level ignores facts")
 	assert_true(tracker.unlock(&"market"))
 	assert_false(tracker.unlock(&"market"), "already open")
 	assert_false(tracker.unlock(&"nowhere"), "unknown level")
-	assert_eq(_types(tracker.handle_fact(&"f", {n = 1, level = "market"})), ["task_completed:market_t1"])
 	assert_false(tracker.is_level_unlocked(&"hill"), "nothing else opened")
+
+
+func test_tasks_count_in_a_level_not_yet_unlocked() -> void:
+	# Chosen from the level select on a fresh save: the market is not unlocked but counts.
+	_add_level(&"pond")
+	_add_level(&"market")
+	assert_false(tracker.is_level_unlocked(&"market"))
+	assert_eq(_types(tracker.handle_fact(&"f", {n = 1, level = "market"})), ["task_completed:market_t1"])
+	assert_false(tracker.is_level_unlocked(&"market"), "playing a level does not unlock it")
+
+
+func test_completing_a_later_level_first_unlocks_its_next() -> void:
+	_add_level(&"pond")
+	_add_level(&"market")
+	for i in range(1, 6):
+		tracker.handle_fact(&"f", {n = i, level = "market"})
+	var events := tracker.handle_fact(&"gate", {level = "market"})
+	assert_eq(_types(events), ["task_completed:market_final", "level_completed:market", "level_unlocked:hill"])
+	assert_true(tracker.is_level_complete(&"market"))
+	assert_false(tracker.is_level_complete(&"pond"))
+	assert_false(tracker.is_level_unlocked(&"market"), "only reached levels are marked")

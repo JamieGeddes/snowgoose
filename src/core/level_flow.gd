@@ -1,7 +1,7 @@
 class_name LevelFlow
 extends RefCounted
 ## Pure level-order logic used by the Game autoload: the order of the five areas, where each
-## one's scene lives, what comes next and where title "Play" resumes. No nodes and no autoloads,
+## one's scene lives, what comes next, where title "Play" resumes and what the level select shows. No nodes and no autoloads,
 ## so it is unit-testable; scene existence is checked through an injectable callable.
 ##
 ## A level "is playable" when its scene path is registered in SCENES and the file exists. To add
@@ -92,3 +92,31 @@ func resume_level(current: StringName, unlocked: Array) -> StringName:
 		if has_scene(id):
 			return id
 	return &""
+
+
+## Level select rows, one per level in order: {id, name, playable, complete}. Every level with a
+## scene is playable whatever the save says; `is_complete` is called with a level id.
+func select_entries(is_complete: Callable) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id in order:
+		out.append({
+			id = id,
+			name = level_name(id),
+			playable = has_scene(id),
+			complete = bool(is_complete.call(id)),
+		})
+	return out
+
+
+## Index in `entries` the level select focuses first: the row for `preferred` if playable, else
+## the first playable row, else -1.
+static func select_default(entries: Array[Dictionary], preferred: StringName) -> int:
+	var first := -1
+	for i in entries.size():
+		if not entries[i].playable:
+			continue
+		if entries[i].id == preferred:
+			return i
+		if first < 0:
+			first = i
+	return first
