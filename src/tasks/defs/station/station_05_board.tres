@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TaskDef" format=3]
+
+[ext_resource type="Script" path="res://src/tasks/task_def.gd" id="1_taskdef"]
+
+[resource]
+script = ExtResource("1_taskdef")
+id = &"station_05_board"
+level_id = &"station"
+text = "Cancel the 4:15 on the departures board"
+fact = &"interacted"
+match = {"target": "departures_board", "by": "goose", "state": "cancelled"}
+count = 1
+hidden = false
+is_final = false

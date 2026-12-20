@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TaskDef" format=3]
+
+[ext_resource type="Script" path="res://src/tasks/task_def.gd" id="1_taskdef"]
+
+[resource]
+script = ExtResource("1_taskdef")
+id = &"station_08_final_departure"
+level_id = &"station"
+text = "Send the train off: signal clear, then blow the whistle"
+fact = &"train_departed"
+match = {}
+count = 1
+hidden = true
+is_final = true
