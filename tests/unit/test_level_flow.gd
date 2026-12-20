@@ -28,6 +28,14 @@ func test_next_and_previous() -> void:
 	assert_eq(f.previous_level(&"nowhere"), &"")
 
 
+func test_end_card_lines() -> void:
+	var f := _flow(["res://m.tscn"])
+	assert_eq(f.end_card_lines(&"pond"), ["The gate is open", "Through it to the %s" % LevelFlow.level_name(&"market")])
+	assert_eq(f.end_card_lines(&"market")[0], "To be continued")
+	assert_eq(f.end_card_lines(&"square"), ["The End", "The fête is open. Honk!"])
+	assert_eq(f.end_card_lines(&"nowhere"), ["To be continued", ""])
+
+
 func test_scene_only_when_registered_and_present() -> void:
 	var f := _flow(["res://p.tscn"])
 	assert_true(f.has_scene(&"pond"))

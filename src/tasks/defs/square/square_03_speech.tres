@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TaskDef" format=3]
+
+[ext_resource type="Script" path="res://src/tasks/task_def.gd" id="1_taskdef"]
+
+[resource]
+script = ExtResource("1_taskdef")
+id = &"square_03_speech"
+level_id = &"square"
+text = "Drop the mayor's speech in the punch bowl"
+fact = &"item_consumed"
+match = {"item": "speech_notes", "zone": "punch_bowl"}
+count = 1
+hidden = false
+is_final = false
