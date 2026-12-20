@@ -1,6 +1,7 @@
 class_name PauseMenu
 extends CanvasLayer
 ## Pause overlay. Opened by the `pause` action; pauses the tree and keeps running itself.
+## "Choose level" returns to the title's level select (Game.go_to_level_select).
 ## Pages: main, settings, confirm-reset. Navigate with d-pad/stick, A accepts, B goes back.
 
 const UI_THEME := preload("res://src/ui/theme.tres")
@@ -51,6 +52,7 @@ func _build() -> void:
 	main.add_child(title)
 	_add_button(main, "Resume", close)
 	_add_button(main, "Restart level", _on_restart)
+	_add_button(main, "Choose level", _on_choose_level)
 	_add_button(main, "Settings", func() -> void: _show_page(&"settings"))
 	_add_button(main, "Reset progress", func() -> void: _show_page(&"confirm"))
 	_add_button(main, "Quit to title", _on_quit)
@@ -214,6 +216,14 @@ func _on_restart() -> void:
 		get_node("/root/Game").call("restart_level")
 	else:
 		get_tree().reload_current_scene()
+
+
+func _on_choose_level() -> void:
+	close()
+	if has_node("/root/Game"):
+		get_node("/root/Game").call("go_to_level_select")
+	else:
+		get_tree().quit()
 
 
 func _on_quit() -> void:

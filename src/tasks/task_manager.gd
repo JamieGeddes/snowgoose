@@ -6,6 +6,8 @@ extends Node
 ##
 ## Read API for the UI: levels(), tasks_for_level(level_id), is_level_unlocked(level_id),
 ## is_level_complete(level_id), is_task_complete(task_id), current_level().
+## Every level's tasks count whether or not it is unlocked; "unlocked" only means reached in
+## order (see TaskTracker) and picks where "Play" resumes.
 
 signal progress_changed
 
@@ -85,7 +87,7 @@ func save_progress() -> void:
 	SaveGame.write(tracker.to_save_dict(), save_path)
 
 
-## Opens `level_id` (dev runs and tests that start a later level on fresh progress).
+## Marks `level_id` as reached (dev runs and tests that start a later level on fresh progress).
 func unlock_level(level_id: StringName) -> void:
 	if tracker.unlock(level_id):
 		tracker.dirty = false

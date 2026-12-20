@@ -193,7 +193,7 @@ func _ready() -> void:
 	if "--dev-fresh" in OS.get_cmdline_user_args():
 		TaskManager.save_path = "user://dev_save.json"
 		TaskManager.reset_progress()
-		TaskManager.unlock_level(_level_id())  # a later level played straight away
+		TaskManager.unlock_level(_level_id())  # so "Play" resumes the level being tried
 	world = get_node(_world_path()) as Node3D
 	goose = $Goose as Goose
 	goose_camera = $GooseCamera as GooseCamera

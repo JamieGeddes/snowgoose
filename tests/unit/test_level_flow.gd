@@ -1,5 +1,6 @@
 extends GutTest
-## LevelFlow: level order, next/previous, resume choice and missing-scene fallbacks.
+## LevelFlow: level order, next/previous, resume choice, level select rows and missing-scene
+## fallbacks.
 ## Scene existence is faked so no scene is loaded.
 
 const SCENES := {
@@ -104,3 +105,32 @@ func test_game_ignores_travel_outside_a_level() -> void:
 	assert_eq(Game.current_level_id, &"")
 	assert_false(Game.travel_to(&"pond", &"start"))
 	assert_false(Game.travel_to(&"market", &"from_pond"))
+
+
+func test_select_entries_list_every_level_in_order() -> void:
+	var f := _flow(["res://p.tscn", "res://h.tscn"])
+	var done := {&"hill": true}
+	var rows := f.select_entries(func(id: StringName) -> bool: return done.has(id))
+	assert_eq(rows.map(func(r: Dictionary) -> StringName: return r.id), Array(LevelFlow.ORDER))
+	assert_eq(rows[0], {id = &"pond", name = "Frozen Pond", playable = true, complete = false})
+	assert_false(rows[1].playable, "no market scene")
+	assert_true(rows[2].playable, "hill playable without the market before it")
+	assert_true(rows[2].complete)
+	assert_false(rows[4].playable, "square has no scene")
+
+
+func test_select_default_prefers_resume_level() -> void:
+	var f := _flow(["res://p.tscn", "res://h.tscn"])
+	var rows := f.select_entries(func(_id: StringName) -> bool: return false)
+	assert_eq(LevelFlow.select_default(rows, &"hill"), 2)
+	assert_eq(LevelFlow.select_default(rows, &"market"), 0, "unplayable preference: first playable")
+	assert_eq(LevelFlow.select_default(rows, &""), 0)
+	var none := _flow([]).select_entries(func(_id: StringName) -> bool: return false)
+	assert_eq(LevelFlow.select_default(none, &"pond"), -1)
+
+
+func test_real_registry_select_offers_every_built_level() -> void:
+	var rows := LevelFlow.new().select_entries(func(_id: StringName) -> bool: return false)
+	var playable := rows.filter(func(r: Dictionary) -> bool: return r.playable) \
+			.map(func(r: Dictionary) -> StringName: return r.id)
+	assert_eq(playable, [&"pond", &"market", &"hill", &"station"])

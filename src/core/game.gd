@@ -10,12 +10,17 @@ extends Node
 ##   Game.reset_progress()                   wipe saved progress and restart the current level
 ##                                           (or just wipe it when called from the title)
 ##   Game.go_to_title()                      back to res://src/ui/title.tscn (falls back to play())
-##   Game.resume_level() -> StringName       the level play() would start
+##   Game.go_to_level_select()               back to the title with its level select already open
+##   Game.take_level_select_request() -> bool  title asks once on _ready whether to open the select
+##   Game.level_select_entries() -> Array[Dictionary]  {id, name, playable, complete} per level
+##   Game.resume_level() -> StringName       the level play() would start (the select's default)
 ##   Game.has_level_scene(id), next_level(id), previous_level(id), level_name(id)
 ##   Game.current_level_id: StringName       &"" when not in a level
 ##   Game.arrival_entry: StringName          entry the current level placed the goose at
 ##   signal level_started(level_id)
 ##   signal end_card_shown / end_card_closed
+## Any level with a scene can be started from the title's level select, in any order; the
+## in-world exit gates still open only when a level is completed.
 ## Levels ask to travel through Events.travel_requested (LevelBase.add_exit). Level order and
 ## scene paths live in LevelFlow (src/core/level_flow.gd).
 ## On Events.level_completed Game plays a short celebration, the level opens its gate, then
@@ -42,6 +47,7 @@ var _end_card: CanvasLayer
 var _end_card_open := false
 var _fade: CanvasLayer
 var _travelling := false
+var _open_level_select := false
 
 
 func _ready() -> void:
@@ -60,6 +66,10 @@ func play() -> void:
 
 func resume_level() -> StringName:
 	return flow.resume_level(TaskManager.current_level(), TaskManager.tracker.unlocked_levels())
+
+
+func level_select_entries() -> Array[Dictionary]:
+	return flow.select_entries(TaskManager.is_level_complete)
 
 
 func has_level_scene(level_id: StringName) -> bool:
@@ -136,7 +146,20 @@ func go_to_title() -> void:
 	if ResourceLoader.exists(TITLE_SCENE):
 		get_tree().change_scene_to_file(TITLE_SCENE)
 	else:
+		_open_level_select = false
 		play()
+
+
+func go_to_level_select() -> void:
+	_open_level_select = true
+	go_to_title()
+
+
+## True once after go_to_level_select(), so the title opens on its level select.
+func take_level_select_request() -> bool:
+	var want := _open_level_select
+	_open_level_select = false
+	return want
 
 
 func is_end_card_open() -> bool:
