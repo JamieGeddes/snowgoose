@@ -283,3 +283,32 @@ star, switch box and lever, dais, lectern, speech notes, scissors, scissors stan
 (whole, and the two cut halves), trestle table, grand cake, plain cake, burnt cake, rosette, marrow, tombola
 stall, tombola drum, teddy bear, feather boa, punch bowl, cups, founder statue, top hat, townhouse front
 (three colours), fête banner.
+
+## Web build
+
+The browser version is the same Godot project exported with the Web preset (`export_presets.cfg`), not a
+separate codebase: every level, task and model is shared. It is published to GitHub Pages by
+`.github/workflows/pages.yml` on each push to `main`. Build and try it locally:
+
+```
+godot --headless --path . --export-release Web build/web/index.html
+python3 -m http.server 8765 --bind 127.0.0.1 --directory build/web    # then open http://127.0.0.1:8765
+```
+
+What differs from the desktop build, and why:
+
+- Renderer: Compatibility (WebGL 2) in place of Forward+. The toon shaders carry the fixes that make the
+  two match (`toon_ambient`, `toon_linear`, the outline's CUSTOM0 check). There is no SSAO.
+- Anti-aliasing: Compatibility has no screen-space AA, so `Settings` uses MSAA: 4x up to a little over
+  1080p's worth of 3D pixels, 2x above that (4x at Retina size ran at about 30 fps on an M4 Air).
+- No threads (`variant/thread_support=false`): a threaded build needs cross-origin isolation headers, which
+  GitHub Pages cannot send. The sound bank is therefore synthesised on the main thread: with engine
+  start-up, the loading page stays up for about four seconds after the download on an M4 Air.
+- Audio: mixed by the engine (`audio/general/default_playback_type.web=0`), as on desktop. The web default
+  of browser "samples" drops the bus reverb and limiter and left the wind bed silent.
+- Keys: sneak is C only (Ctrl+W would close the tab) and pause is P or Escape (Escape also leaves
+  fullscreen). Controllers use the same mapping as desktop but have not been tested in a browser.
+- Pause menu settings: "Fullscreen" replaces "VSync", which the browser owns.
+- Page: `tools/web/shell.html` is the loading screen (title, progress bar, key list).
+- Saves and settings live in the browser's IndexedDB for the site, so they are per browser.
+- Dev command-line arguments (`--shot`, `--dev-*`, a scene path) are not available in the browser.

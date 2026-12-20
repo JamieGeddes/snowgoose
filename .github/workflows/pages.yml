@@ -1,0 +1,90 @@
+# Builds the web version of Snow Goose with Godot's Web export and publishes it to GitHub Pages.
+# Publishes on every push to main, or by hand from the Actions tab. Pull requests run the
+# build only, as a check that the game still exports.
+# One-off repository setup: Settings > Pages > Build and deployment > Source: "GitHub Actions".
+name: Publish web build to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One run per branch at a time; let a running deployment finish.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Must match the editor version the project is developed with (see CLAUDE.md).
+  GODOT_VERSION: 4.7.2
+  GODOT_RELEASE: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+  # The preset has thread support off, so this is the only export template it needs.
+  WEB_TEMPLATE: web_nothreads_release.zip
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Restore Godot and the web export template
+        id: godot-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.WEB_TEMPLATE }}
+
+      - name: Download Godot and the web export template
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o godot.zip "${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" ~/godot/godot
+          # The template archive holds every platform (about 1.3 GB); keep only the web one.
+          curl -fsSL -o templates.tpz "${GODOT_RELEASE}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q -j templates.tpz "templates/${WEB_TEMPLATE}" templates/version.txt \
+            -d "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          rm godot.zip templates.tpz
+
+      - name: Import assets
+        run: |
+          # The first import of a fresh checkout can report errors for resources it has not
+          # reached yet, so its exit code is not trusted; the export below fails if it went wrong.
+          ~/godot/godot --headless --path . --import || true
+
+      - name: Export the web build
+        run: |
+          set -euo pipefail
+          mkdir -p build/web
+          ~/godot/godot --headless --path . --export-release Web build/web/index.html
+          test -s build/web/index.html
+          test -s build/web/index.wasm
+          test -s build/web/index.pck
+          ls -l build/web
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

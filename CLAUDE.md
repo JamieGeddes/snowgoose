@@ -22,6 +22,15 @@ This is an original game: do not copy levels, tasks, characters or art from Unti
   `godot --headless --path . --fixed-fps 60 -s addons/gut/gut_cmdln.gd` (config in `.gutconfig.json`;
   `--fixed-fps 60` makes simulated seconds run faster than real time).
 
+## Web build
+- Same project, exported with the `Web` preset on the Compatibility renderer and without threads; published
+  to GitHub Pages by `.github/workflows/pages.yml`. Differences from desktop are listed in `docs/DESIGN.md`.
+- Build: `godot --headless --path . --export-release Web build/web/index.html`; serve `build/web` with
+  `python3 -m http.server` and check in a browser. `build/` is not committed.
+- Web-only choices go behind `OS.has_feature("web")` or a `.web` project-setting override, renderer ones
+  behind `RenderingServer.get_current_rendering_method() == "gl_compatibility"`; desktop must not change.
+- Shaders must work on both renderers: check any shader change in the browser too.
+
 ## Physics layers
 1 world, 2 goose, 3 npc, 4 item, 5 zone (Area3D triggers), 6 vision_blocker, 7 nav_only (colliders only
 the navmesh bake reads, e.g. a kerb round the square's dais; nothing collides with them).
