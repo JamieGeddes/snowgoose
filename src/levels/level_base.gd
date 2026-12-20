@@ -589,7 +589,7 @@ func _thud(v: Villager) -> void:
 		return
 	var p := CPUParticles3D.new()
 	p.one_shot = true
-	p.emitting = true
+	p.emitting = false  # a one-shot entering the tree emitting fires at the origin
 	p.amount = 24
 	p.lifetime = 0.6
 	p.explosiveness = 1.0
@@ -604,6 +604,7 @@ func _thud(v: Villager) -> void:
 	p.mesh = m
 	add_child(p)
 	p.global_position = v.global_position + Vector3(0, 0.15, 0)
+	p.emitting = true
 	get_tree().create_timer(1.5).timeout.connect(p.queue_free)
 
 
@@ -659,6 +660,7 @@ func open_gate(instant: bool) -> void:
 func _celebrate() -> void:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
+	p.emitting = false  # placed first: entering the tree emitting fires at the origin
 	p.amount = 90
 	p.lifetime = 2.4
 	p.explosiveness = 0.85

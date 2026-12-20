@@ -55,6 +55,12 @@ static func jobs() -> Array:
 		[&"latch", SR, false, 2, 2501, latch],
 		[&"cabbage_tumble", SR, false, 2, 2601, cabbage_tumble],
 		[&"tray_clatter", SR, false, 3, 2701, tray_clatter],
+		[&"tuba_oom", SR, false, 1, 2801, tuba_oom],
+		[&"tuba_pah", SR, false, 1, 2811, tuba_pah],
+		[&"tuba_wrong", SR, false, 2, 2821, tuba_wrong],
+		[&"tombola_rattle", SR, false, 2, 2901, tombola_rattle],
+		[&"snip", SR, false, 2, 3001, snip],
+		[&"firework", SR, false, 3, 3101, firework],
 		[&"m_bell", MUSIC_SR, false, 1, 0, func(_s: int) -> PackedFloat32Array: return mallet(MUSIC_SR, 72, 1.3)],
 		[&"m_pluck", MUSIC_SR, false, 1, 0, func(_s: int) -> PackedFloat32Array: return pluck(MUSIC_SR, 48, 1.1, 0.9965, 0.6)],
 		[&"m_pizz", MUSIC_SR, false, 1, 0, func(_s: int) -> PackedFloat32Array: return pluck(MUSIC_SR, 72, 0.45, 0.982, 0.9)],
@@ -630,6 +636,100 @@ static func tray_clatter(seed: int) -> PackedFloat32Array:
 		gap *= 0.6
 		amp *= 0.55
 	return finish(buf, SR)
+
+
+# =========================================================================== the fête
+
+## Tuba "oom": a low, round brass note with its octave so it carries on small speakers.
+static func tuba_oom(_seed: int) -> PackedFloat32Array:
+	var buf := _buf(0.42, SR)
+	_add(buf, brass(SR, 34, 0.3), 0, 0.8)
+	_add(buf, brass(SR, 46, 0.3), 0, 0.45)
+	return finish(buf, SR, 0.8)
+
+
+## Tuba "pah": the higher, shorter half of the oom-pah.
+static func tuba_pah(_seed: int) -> PackedFloat32Array:
+	var buf := _buf(0.3, SR)
+	_add(buf, brass(SR, 41, 0.18), 0, 0.8)
+	_add(buf, brass(SR, 53, 0.18), 0, 0.4)
+	return finish(buf, SR, 0.75)
+
+
+## A wrong note: the tuba lurches flat and splits into a rude, wobbling blat.
+static func tuba_wrong(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _buf(0.85, SR)
+	var lp := Biquad.new()
+	var p1 := 0.0
+	var p2 := 0.3
+	var wob := r.randf_range(6.0, 8.0)
+	for i in buf.size():
+		var t := float(i) / SR
+		var m := lerpf(44.0, 37.5, smoothstep(0.04, 0.5, t)) + 0.6 * sin(TAU * wob * t)
+		var d1 := midi_hz(m) / SR
+		var d2 := midi_hz(m + 0.7) / SR  # sour: most of a semitone apart
+		p1 = fposmod(p1 + d1, 1.0)
+		p2 = fposmod(p2 + d2, 1.0)
+		var s := _pulse(p1, d1, 0.32) * 0.55 + _saw(p2, d2) * 0.55
+		s *= 1.0 + 0.6 * sin(PI * p1)  # a growl at half the pitch
+		if i % 16 == 0:
+			lp.lowpass(lerpf(1400.0, 600.0, minf(1.0, t / 0.6)), 1.6, SR)
+		var env := minf(1.0, t / 0.02) * clampf((0.85 - t) / 0.25, 0.0, 1.0)
+		buf[i] = lp.process(s) * env
+	return finish(buf, SR, 0.85)
+
+
+## The tombola drum spun: tickets and balls rattling round, slowing down.
+static func tombola_rattle(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _buf(0.95, SR)
+	var t := 0.0
+	var gap := 0.025
+	while t < 0.85:
+		_add(buf, _wood(r, r.randf_range(700.0, 1100.0), r.randf_range(1800.0, 2600.0)), int(t * SR),
+			r.randf_range(0.3, 0.7) * (1.0 - t))
+		t += gap * r.randf_range(0.6, 1.4)
+		gap *= 1.06
+	return finish(buf, SR, 0.8)
+
+
+## Big scissors through a ribbon: two bright metal snips.
+static func snip(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _buf(0.4, SR)
+	for k in 2:
+		var at := int((0.02 + k * 0.16) * SR)
+		var ring := Biquad.new().bandpass(r.randf_range(4200.0, 5600.0), 14.0, SR)
+		var hiss := Biquad.new().bandpass(r.randf_range(7000.0, 9000.0), 1.5, SR)
+		var one := _buf(0.12, SR)
+		for i in one.size():
+			var tt := float(i) / SR
+			var n := r.randf_range(-1.0, 1.0)
+			one[i] = ring.process(n * exp(-tt / 0.004) * 6.0) * exp(-tt / 0.05) + hiss.process(n) * exp(-tt / 0.02) * 0.5
+		_add(buf, one, at, 0.8 if k == 0 else 1.0)
+	return finish(buf, SR, 0.75)
+
+
+## A distant firework: a soft thump, then a crackle of sparks.
+static func firework(seed: int) -> PackedFloat32Array:
+	var r := _rng(seed)
+	var buf := _buf(1.3, SR)
+	var lp := Biquad.new().lowpass(900.0, 0.7, SR)
+	var ph := 0.0
+	for i in int(0.4 * SR):
+		var tt := float(i) / SR
+		ph += lerpf(90.0, 45.0, minf(1.0, tt / 0.2)) / SR
+		buf[i] += (sin(TAU * ph) * 0.8 + lp.process(r.randf_range(-1.0, 1.0)) * 0.5) \
+				* minf(1.0, tt / 0.004) * exp(-tt / 0.12)
+	for k in r.randi_range(22, 32):
+		var at := r.randf_range(0.15, 1.15)
+		var tick := Biquad.new().bandpass(r.randf_range(2500.0, 6000.0), 3.0, SR)
+		var one := _buf(0.02, SR)
+		for i in one.size():
+			one[i] = tick.process(r.randf_range(-1.0, 1.0)) * exp(-float(i) / (0.003 * SR)) * 3.0
+		_add(buf, one, int(at * SR), r.randf_range(0.15, 0.45) * (1.2 - at * 0.6))
+	return finish(buf, SR, 0.8)
 
 
 # =========================================================================== villagers

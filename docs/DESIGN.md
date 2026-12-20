@@ -128,3 +128,85 @@ As built:
 - Final: the toboggan is the keeper's, so it has to be dragged the length of the hill and left behind the
   START banner while he is out of the way (shut in, for instance). It then slides off by itself. Before the
   final task is on the list it stops at the bottom; after, it bursts the station gate open.
+
+## Level 5: Town Square Fête
+The last area and the end of the game. A cobbled square about 48 x 40 m, walled on the north, east and
+west, with a row of townhouse fronts along the south side. Goose arrives through the station arch in the
+north wall, towards the east end. There is no gate onward: the final task opens the fête and ends the game.
+
+Places: octagonal bandstand in the middle with steps up, a music stand, a chair and a tuba stand; the
+great fir tree at the west end, strung with unlit lights, with a switch box at its foot; the mayor's dais
+on the south side with a lectern and the ceremonial scissors on a cushioned stand; a ribbon stretched
+between two posts across the front of the dais; cake competition table (a grand cake, a plain cake and a
+burnt, sunken one) with a produce table beside it; tombola stall with a drum on a crank and a shelf of
+prizes; refreshment table with a punch bowl; statue of the town's founder on a low plinth, bare-headed,
+one arm held out; benches, bunting, lamp posts, barrels, a FÊTE banner.
+
+People:
+- Mayor: rehearses the speech at the lectern, inspects the ribbon, admires the tree and checks its switch,
+  takes a cup of punch. Wears the top hat. Owns the speech notes (left on the lectern while on rounds) and
+  the scissors. Chases hard; switches the tree lights back off.
+- Tuba player: practises on the bandstand, stands the tuba on its stand and goes for punch, sorts music at
+  the stand. Jumps at a close honk; while she is playing that is a wrong note.
+- Cake judge: tastes each cake in turn, writes notes, weighs up the marrow at the produce table. Owns the
+  rosette (beside the grand cake) and the marrow. Shoos the goose away from the tables; puts the rosette back.
+- Tombola keeper: turns the drum, tidies the prize shelf, calls for custom at the front of the stall.
+  Owns the teddy bear and the feather boa. Shoos the goose off the stall. Slow to notice.
+
+Tasks:
+1. Spin the tombola (work the crank while the keeper is not at it)
+2. Give first prize to the burnt cake (leave the rosette by it)
+3. Drop the mayor's speech in the punch bowl
+4. Make the tuba player play a wrong note (honk close by while she plays)
+5. Switch on the tree lights early
+6. Stuff the teddy bear into the tuba (while it is on its stand)
+7. Dress the statue for the fête: a top hat, a feather boa, a prize marrow
+Final: Borrow the ceremonial scissors and cut the ribbon
+
+Ids:
+- npcs: mayor, tuba_player, cake_judge, tombola_keeper
+- items: top_hat (worn by the mayor), speech_notes, scissors (heavy), rosette, marrow, teddy_bear, feather_boa
+- zones: punch_bowl (swallows what lands in it), burnt_cake, tuba_bell, statue, ribbon, tombola and
+  cake_tables (protected), bandstand
+- targets: tombola_crank, tree_switch
+- level facts: tombola_spun {}, wrong_note {}, tree_lit {by}, tuba_stuffed {}, ribbon_cut {}
+
+Finale: when the ribbon is cut its halves fall, the tree lights and every lamp come on, fireworks go up
+over the townhouses and the villagers stop to clap. The end card reads "The End" and lets the goose carry
+on honking about.
+
+As built:
+- The square is 48 x 40 m as planned. Arriving from the station, the goose stands inside the arch facing
+  the square; walking back out through the arch leads to the station (always open).
+- The mayor also guards the dais: he shoos a goose off it when he sees one there.
+- Tombola: the crank works only while the keeper is away from the drum. A spin sends tickets flying and
+  tips the teddy off its shelf; the rattle makes her look round. She calls for custom out front facing
+  the bandstand, her back to the prize shelves: the moment to take the teddy or the boa.
+- Rosette, speech, statue, teddy: the cake table, punch bowl, plinth and tuba bell are all above a goose's
+  beak, so things left beside them are put in place: the rosette dropped by the burnt cake is laid on top
+  of it, anything let go of at the punch table's side goes into the bowl, the hat, boa and marrow left at
+  the foot of the plinth go on the founder's head, hand and plinth, and the teddy left by the standing
+  tuba goes into its bell.
+- The speech dissolves in the punch; a dry copy turns up on the lectern a little later.
+- Wrong note: she plays standing on the bandstand with the tuba in her arms (it rocks to an oom-pah). A
+  goose that walks up in front of her is stared at, and then a honk only makes her jump; round the back,
+  outside the railings, a sneaking goose is close enough. She stands the tuba on its stand to sort her music
+  and to go for punch; coming back, she tips any teddy out of it and it goes back to the tombola shelf.
+- Tree lights: the mayor comes over to switch them off, and switches them off himself on his rounds. Sending
+  him across the square this way empties the dais for a while.
+- Top hat: the mayor takes his punch to the bench by the statue and sits facing the founder. Seated, his hat
+  is within reach of a goose behind the bench; pulling it off makes him jump, then chase. The plinth is a
+  few steps away. Owners take their things back off the statue when they see them there, so the boa and the
+  marrow go up first and the hat last.
+- Final: the scissors must be dragged by the goose to the ribbon (scissors left lying there earlier do not
+  count). Before the final task is listed the ribbon only shivers.
+- Finale: the ribbon falls in two, the tree lights and the lamps come on one by one, fireworks burst over
+  the townhouses for about 40 seconds, and the villagers hurry to the front of the dais to cheer for about
+  30 seconds before going back to the fête. Loaded again once complete, the square shows the cut ribbon and
+  every light on, without the show.
+
+Props to model: bandstand, music stand, tuba, tuba stand, great fir tree, tree lights (off and lit), tree
+star, switch box and lever, dais, lectern, speech notes, scissors, scissors stand, ribbon posts, ribbon
+(whole, and the two cut halves), trestle table, grand cake, plain cake, burnt cake, rosette, marrow, tombola
+stall, tombola drum, teddy bear, feather boa, punch bowl, cups, founder statue, top hat, townhouse front
+(three colours), fête banner.
