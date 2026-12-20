@@ -19,7 +19,8 @@ void vertex() {
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
 		VERTEX = vec3(0.0);
 	} else {
-		vec3 n = CUSTOM0.w > 0.5 ? normalize(CUSTOM0.xyz) : NORMAL;
+		// A mesh without CUSTOM0 reads (0, 0, 0, 1) on OpenGL, hence the length test.
+		vec3 n = CUSTOM0.w > 0.5 && dot(CUSTOM0.xyz, CUSTOM0.xyz) > 0.25 ? normalize(CUSTOM0.xyz) : NORMAL;
 		float depth = max(-(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z, 0.05);
 		float world_per_px = 2.0 * depth / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 		float w = min(width_px * VIEWPORT_SIZE.y / 1080.0 * world_per_px, max_world_width);

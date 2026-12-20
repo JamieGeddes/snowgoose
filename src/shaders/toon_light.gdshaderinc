@@ -14,6 +14,22 @@ uniform float rim_width : hint_range(0.0, 1.0) = 0.32;
 uniform float specular_amount : hint_range(0.0, 2.0) = 0.0;
 uniform float specular_size : hint_range(0.0, 1.0) = 0.12;
 
+// Ambient light for the Compatibility renderer (the web build), set by WinterEnvironment;
+// zero on Forward+. Compatibility draws a shadow-casting sun as a second pass that is added
+// to the first in sRGB space, so engine ambient plus sun comes out roughly twice as bright.
+// There the engine's ambient is switched off and added here, inside the sun's own pass.
+global uniform vec3 toon_ambient;
+
+// Compatibility converts `source_color` uniforms to linear only where they feed ALBEDO or
+// EMISSION, so a colour used as light has to be converted by hand there.
+vec3 toon_linear(vec3 c) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+#else
+	return c;
+#endif
+}
+
 float toon_step(float edge, float x) {
 	return smoothstep(edge - band_softness, edge + band_softness, x);
 }
@@ -33,7 +49,7 @@ void toon_light_common(vec3 n, vec3 l, vec3 v, vec3 light_color, float attenuati
 	vec3 lc = light_color / PI;
 	if (directional) {
 		float level = toon_level(n, l, attenuation);
-		diffuse_light += lc * mix(shadow_tint * shadow_fill, vec3(1.0), level);
+		diffuse_light += lc * mix(toon_linear(shadow_tint) * shadow_fill, vec3(1.0), level) + toon_ambient;
 		float rim = smoothstep(1.0 - rim_width, 1.0 - rim_width + 0.08, 1.0 - max(dot(n, v), 0.0));
 		specular_light += lc * rim * rim_amount * level;
 		if (specular_amount > 0.0) {

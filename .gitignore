@@ -2,5 +2,4 @@
 .DS_Store
 *.blend1
 build/
-export_presets.cfg
 __pycache__/
