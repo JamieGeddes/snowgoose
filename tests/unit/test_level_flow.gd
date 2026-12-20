@@ -77,6 +77,15 @@ func test_real_registry_has_pond() -> void:
 	assert_eq(f.resume_level(&"pond", [&"pond"]), &"pond")
 
 
+func test_real_registry_builds_up_to_the_station() -> void:
+	var f := LevelFlow.new()
+	for id: StringName in [&"pond", &"market", &"hill", &"station"]:
+		assert_true(f.has_scene(id), "%s has a scene" % id)
+	assert_false(f.has_scene(&"square"), "the square is the first level not built yet")
+	# Sent on to the square before it exists, Play resumes at the station.
+	assert_eq(f.resume_level(&"square", LevelFlow.ORDER), &"station")
+
+
 func test_pond_final_unlocks_market() -> void:
 	var t := TaskTracker.new()
 	var final := TaskDef.new()

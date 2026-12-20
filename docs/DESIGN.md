@@ -168,3 +168,27 @@ buffer stop, tunnel mouth, semaphore post and arm, lever frame and lever, water 
 clock, departures board (on time and cancelled), lectern, luggage trolley, suitcase, open suitcase,
 newspaper, sandwich, ticket, ticket roll, whistle, station name board, coal bunker, crossing gate leaf
 and posts.
+
+As built:
+- The walled yard is 56 x 32 m, not 56 x 36: deeper, the yard behind the building felt empty.
+- The building stands on raised ground behind the platform; only its canopy reaches over the paving.
+- The crossing has a pair of gates on each side of the track, and the strip south of the line is closed
+  off except for the road, so the goose cannot walk along the rails to the square. Opened, both leaves
+  swing a quarter turn to lie across the line.
+- Ticket: a single loose ticket on the counter; the roll beside it is decoration.
+- Station master: he sees to one thing at a time, the signal before the board. Pulling the lever brings
+  him straight over: 4 to 5 s from the lectern or the water crane, 11 to 14 s from the clock, the board
+  or the far end of the platform. On his rounds he also puts the board right at the far end and the signal back from the lectern.
+- The water only soaks him while he stands right under the spout, looking the engine over.
+- Porter: anything left in the luggage van he carries back out when he next loads it, which does not
+  undo the task.
+- Passenger: she goes to complain only when the goose cancels the board, and stays at the hatch for
+  about 12 s even if the board is put right sooner, leaving her suitcase and her things on the bench.
+- Things left by the open suitcase are laid in its tray. Their owners take them back out, which does not
+  undo the task.
+- Blowing the whistle at a clear signal before the final task is listed only gets a toot from the engine.
+- Final: with the final listed, whistle at a clear signal and the train pulls out west into the tunnel. A
+  goose in the van hops out first and luggage in it goes home; the gates open once the train has gone. It
+  does not come back that visit, so the van tasks wait for the next one, when the train is back at the
+  platform with the gates already open.
+- Added: the clerk carries a broom out to sweep; a puff from the beak when the whistle is blown.
